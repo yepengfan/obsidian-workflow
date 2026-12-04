@@ -129,12 +129,13 @@ Learning/Practice/System-Design/
 - Frontmatter must include `topic`, `started`, and one lifecycle status tag below.
 - Include a Progress table for each Delivery Framework step, Pending Questions, Key Learnings, and the next step for resuming. New files use a Next Session section; preserve the legacy heading in existing files.
 - The Home.md SD tab detects `system-design/wip` and `system-design/planned`: WIP entries show "Continue →", and planned entries appear in the upcoming practice queue.
+- A superseded core coverage checkpoint uses `system-design/retired` instead of WIP. It is terminal: retain the evidence but never resume, grade or register that round.
 - After Phase 3, replace the status tag with `system-design/done` and retain the files.
 
 #### Status lifecycle
 
 ```text
-system-design/planned → system-design/wip → system-design/done
+system-design/planned → system-design/wip → system-design/done (graded) or system-design/retired (ungraded)
 ```
 
 - `planned`: a learning plan has pre-created a Solution skeleton, but practice has not started; all six steps remain ⬜.

@@ -5,7 +5,7 @@ type: knowledge
 status: active
 enabled: true
 created: 2026-05-12
-updated: 2026-11-28
+updated: 2026-12-04
 depends_on: [dashboard, practice-review]
 requires:
   cli: [claude, node]
@@ -25,7 +25,7 @@ pass_criteria:
   - id: all_steps_done
     rule: All six Delivery Framework steps were completed - Requirements (including estimates), Core Entities, API, Data Flow, High-Level Design and Deep Dives.
   - id: core_blocks_partial
-    rule: Every core block of the problem in Blocks.md has a learner observation tagged with it, all mastered or partial. For a problem missing from Blocks.md, the item's concept_ids are its core blocks.
+    rule: Every core block of the problem in Blocks.md has assessed learner evidence tagged with it (mastered or partial), and none is weak. Ignore uncovered observations. If missing coverage is the only unmet condition, checkpoint rather than register a failure. For a problem missing from Blocks.md, the item's concept_ids are its core blocks.
 tags: [system/module]
 ---
 
@@ -38,7 +38,7 @@ Ongoing system design practice: interactive guidance → design review → patte
 - **Patterns/**: One file per pattern, with frontmatter driving Dataview.
 - **Log/**: Practice session records.
 - **Courses/**: Course notes, such as Hello Interview.
-- **Solutions/**: One folder per session, following `planned → wip → done`.
+- **Solutions/**: One folder per session, following `planned → wip → done`, or `wip → retired` for a superseded ungraded checkpoint (never resumed or registered).
 - **`roadmap`**: the learning plan whose frontmatter `roadmap` lists the problems in order. `practice` suggests its first problem without a finished session for new practice.
 
 ### Data Flow

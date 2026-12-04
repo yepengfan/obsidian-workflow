@@ -26,7 +26,7 @@ Check the review queue for that ID. For an existing item, read its summary with
 
 - **New practice.** The topic has no review item yet. Coaching is allowed: let the learner draw first, ask them to trace one request, then give one targeted question or hint at a time. Leave the next edit to them. Register the item during the confirmed completion save.
 - **Archived.** The topic's item is archived: `practice_review` fails with `review_archived`, or returns an item whose `status` is not `active`. Practice it like new practice, but it cannot be recorded until reactivated: follow the archived-item rule in `Learning/Practice/Review/AGENTS.md` and do not call `practice_finish_round` for it, because finishing would bind the session to a registration that cannot complete.
-- **Review.** The topic has an active item. Start from the neutral prompt and keep prior solutions and canvases closed until the attempt ends. Let the learner drive. Clarify the current functional flow during High-Level Design. In Deep Dives, probe a tradeoff or failure scenario tied to an agreed non-functional requirement. Hold design feedback until the debrief.
+- **Review.** The topic has an active item. Before starting fresh, check this item's open WIP sessions for its own **Core coverage checkpoint** without a completion date. Offer to resume it with its round ID, active time and neutral questions; only restore its working design if the learner chooses that continuation. If the learner explicitly wants a fresh attempt instead, select an unused replacement path using Phase 0's folder rule before offering to retire the old checkpoint: preview one progress.md update that replaces the `system-design/wip` tag with `system-design/retired` (preserving other tags) and changes the heading to **Retired coverage checkpoint**. Do not mark it done, set a completion date or register a result. Verify that change before opening a fresh attempt; if declined or unsaved, pause rather than silently starting a second round. For a new review start from the neutral prompt and keep prior solutions and canvases closed until the attempt ends. Let the learner drive. Clarify the current functional flow during High-Level Design. In Deep Dives, probe a tradeoff or failure scenario tied to an agreed non-functional requirement. Hold design feedback until the debrief.
 
 Both are judged the same way (see **Judge the attempt**). There are no guided rounds or fixed round counts: the item's stage and the global schedule rule decide when it is reviewed next. Interviewer probes that ask the learner to explain or extend their own choices are not help. If the learner asks for guidance at any time, give it, keep the drawing, current step and UUID, and track it: substantive help fails `no_substantive_help`.
 
@@ -39,12 +39,12 @@ After completion, reflection and confirmation, use the shared review recording p
 
 ## Judge the attempt
 
-Every ended attempt is judged, including new practice. Judge each criterion in `pass_criteria["system-design"]` from `practice`, once each, with the evidence for your judgment:
+When the learner stops, apply the coverage gate at the start of Phase 2 before giving feedback. A coverage-only stop gets a neutral checkpoint offer without a debrief. Only on the graded path judge the ended attempt, including new practice. Judge each criterion in `pass_criteria["system-design"]` from `practice`, once each, with the evidence for your judgment:
 
 - `no_substantive_help`: the learner proposed every mechanism, approach and answer direction. A hint, a named technique, a corrected approach or a revealed answer is help.
 - `within_time_limit`: the attempt reached the end of Deep Dives within the System Design time limit (`time_limits["system-design"]`) of verified active time. Continuing past the check-in is allowed, but this criterion is then not met. Unknown elapsed time is not met.
 - `all_steps_done`: all six steps were completed.
-- `core_blocks_partial`: use the Problems row found while discovering the objectives, and submit its id as `problem`. Met when every block in its `core` column has at least one learner observation tagged with that `block` in this attempt, and all of them are `mastered` or `partial`. The server checks this judgment. For a problem without a row, judge it on the item's `concept_ids` instead and leave out `problem`.
+- `core_blocks_partial`: use the Problems row found while discovering the objectives, and submit its id as `problem`. Met when every block in its `core` column has assessed learner evidence tagged with that `block` in this attempt, and none is `weak`. Ignore `uncovered`: it is not assessed evidence, even alongside `mastered` or `partial`. The server checks this judgment. For a problem without a row, judge it on the item's `concept_ids` instead and leave out `problem`.
 
 Do not decide pass or fail yourself: the MCP server checks that every criterion was judged and computes the result. Show the learner each judgment with its evidence in the debrief and include it in the confirmed save preview.
 
@@ -52,7 +52,7 @@ Do not decide pass or fail yourself: the MCP server checks that every criterion 
 
 > [!WARNING] `Solutions/` content is excluded by `.gitignore`, except for `AGENTS.md` and `00_index.md`. To find WIP sessions, use shell `ls` to enumerate folders and read each `progress.md` frontmatter. Do not use `Glob` or `Grep`: they respect `.gitignore` and can silently return no results, causing a false conclusion that no session is in progress.
 
-For all resume decisions, a WIP folder qualifies only while its attempt has no recorded `round_completed_on` date. Offer Finish registration for an ended WIP attempt. Reuse its saved topic ID, attempt ID (`round_id`) and completion date. A scheduled review starts a fresh attempt even if an earlier folder for that topic still has pending saves.
+For all resume decisions, a WIP folder qualifies only while its attempt has no recorded `round_completed_on` date and is not marked **Retired coverage checkpoint**. Never offer a retired attempt for resume or registration. Offer Finish registration for an ended WIP attempt. Reuse its saved topic ID, attempt ID (`round_id`) and completion date. For a scheduled review, first check the matching topic's WIP progress for a saved **Core coverage checkpoint** without `round_completed_on`. Offer to continue that same attempt with its saved `round_id`, active time, step and outstanding questions. Do not start a second attempt automatically. Otherwise a scheduled review starts fresh even if an earlier folder has pending saves.
 
 ### Automatic resumption with no arguments
 
@@ -63,7 +63,7 @@ When `$ARGUMENTS` is empty for a direct `/sysd-solve` invocation:
 3. **Multiple WIP sessions** → list the topic, start date, and current progress of each, then ask which one to continue.
 4. **No WIP sessions** → reply that no practice session is in progress, and suggest a problem as described in **Choose a new problem**.
 
-When `/practice` hands off to a new problem without a topic, suggest one as described in **Choose a new problem** and wait, instead of automatically restoring an unrelated WIP session. An independent review starts from its neutral prompt and uses Phase 2 after submission; do not restore old designs before that attempt.
+When `/practice` hands off to a new problem without a topic, suggest one as described in **Choose a new problem** and wait, instead of automatically restoring an unrelated WIP session. A new independent review (not a continuation of its own core coverage checkpoint) starts from its neutral prompt and uses Phase 2 after submission; do not restore old designs before that attempt.
 
 ### Choose a new problem
 
@@ -79,20 +79,20 @@ When `/practice` hands off to a new problem without a topic, suggest one as desc
    - **No matching folder exists** → create a Solution folder and files as described below.
 
 3. **Create a Solution folder**:
-   - Name it `<topic>-<today>`, such as `Dropbox-2026-06-24`.
-   - Create `Learning/Practice/System-Design/Solutions/<topic>-<today>/`.
+   - Under `Learning/Practice/System-Design/Solutions/`, use `<topic>-<today>` only if unused. For a collision use `<topic>-<today>-<new-round-UUID>` (generate another UUID if occupied). Keep the chosen path for the whole new round. Never reuse a retired folder.
+   - Create the chosen folder and its files create-only. If creation races with another attempt, stop and select a new unused path; never overwrite existing progress or drawings.
    - Run `node scripts/sd-excalidraw-template.js "<topic>"` and save the output to `<topic>.excalidraw.md` in that folder.
    - Create progress.md with this frontmatter:
      ```yaml
      topic: <full problem description>
      started: <today>
      source: Hello Interview
-     excalidraw: "[[Learning/Practice/System-Design/Solutions/<topic>-<today>/<topic>.excalidraw]]"
+     excalidraw: "[[Learning/Practice/System-Design/Solutions/<chosen-folder>/<topic>.excalidraw]]"
      tags: [system-design/wip]
      ```
      Include an empty Progress table with all six steps marked ⬜, empty Pending Questions and Key Learnings sections, and an empty Next Session section.
 
-4. Tell the learner: "The Solution folder is ready. Open Excalidraw to start drawing." Include its wikilink.
+4. Tell the learner: "The Solution folder is ready. Open Excalidraw to start drawing." Use the same verified canvas wikilink as progress.md, substituting the actual chosen folder (including any UUID suffix).
 
 For new practice, run the **Pre-problem check** before step 3 creates the folder, and before a planned skeleton becomes WIP or its canvas is opened. A planned skeleton stays planned while the learner triages blocks or stops before starting the design, so it is never offered as a session to resume.
 
@@ -159,7 +159,7 @@ A learning plan may create Solution skeletons before practice begins. Their prog
 
 Before advancing to the next numbered step, checkpoint the current session's exact Excalidraw drawing and progress.md in Obsidian. This includes leaving Deep Dives for the Final Design canvas section or debrief. Save the latest learner edits first and verify the drawing, then record the completed step and next step in progress.md. Treat this transition as a checkpoint even when fewer than three exchanges have passed. Step-transition autosave is enabled for these two session files. Announce it when starting or resuming and checkpoint without a separate prompt at each step. If the learner opts out, skip both checkpoint writes and advance in chat. Set the session checkpoint’s **Saved** field to “Unsaved” and retain the active drawing and draft progress.
 
-If either write fails, keep the drawing open and the transition pending. Report which file was verified and retry the outstanding write using the same session. Preserve concurrent edits. A checkpoint does not complete the attempt or advance spaced repetition. Honor an explicit finish request with the debrief even if a save is pending.
+If either write fails, keep the drawing open and the transition pending. Report which file was verified and retry the outstanding write using the same session. Preserve concurrent edits. A checkpoint does not complete the attempt or advance spaced repetition. Honor an explicit finish request by entering the Phase 2 coverage gate even if a save is pending.
 
 During guidance, read and update progress.md when any of these conditions applies:
 
@@ -261,6 +261,8 @@ Before every follow-up or canvas-review request, update objective statuses from 
 - Iterate with the learner and save the confirmed diagram to the Pattern card.
 
 ## Phase 2 - Review the design
+
+Before any debrief, reference comparison or preflight disclosure, privately check coverage. If missing core coverage is the only blocker, skip all numbered review steps: offer a neutral WIP checkpoint, retaining only learner-stated evidence, neutral open questions, round ID, step and verified active time. Invite optional reflection, preview the neutral checkpoint and on consent save it as **Core coverage checkpoint** without a completion date. If declined, do not write; state that the update was not saved and do not promise it can be resumed. In either case stop here: no feedback revealing target techniques, grade, Phase 3 or schedule change.
 
 1. Receive the learner's design as text or a diagram.
 2. Assess the agreed objectives using the available evidence. Apply these lenses where relevant:

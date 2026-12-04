@@ -118,6 +118,8 @@ test("the isolated Dataview custom view renders every module and handles interna
     },
     pages(scope) {
       if (scope === '"Learning/Practice/System-Design/Solutions"') return [
+        // Retired coverage checkpoints must not inflate the resumable WIP count.
+        { file: { name: "progress", tags: ["#system-design/retired"] } },
         { file: { name: "progress", tags: ["#system-design/wip"] } },
         { file: { name: "progress", tags: ["#system-design/wip"] }, round_completed_on: "2026-11-21" },
       ];
