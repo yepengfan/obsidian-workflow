@@ -52,7 +52,7 @@ Do not decide pass or fail yourself: the MCP server checks that every criterion 
 
 > [!WARNING] `Solutions/` content is excluded by `.gitignore`, except for `AGENTS.md` and `00_index.md`. To find WIP sessions, use shell `ls` to enumerate folders and read each `progress.md` frontmatter. Do not use `Glob` or `Grep`: they respect `.gitignore` and can silently return no results, causing a false conclusion that no session is in progress.
 
-For all resume decisions, a WIP folder qualifies only while its attempt has no recorded `round_completed_on` date. Offer Finish registration for an ended WIP attempt. Reuse its saved topic ID, attempt ID (`round_id`) and completion date. A scheduled review starts a fresh attempt even if an earlier folder for that topic still has pending saves.
+For all resume decisions, a WIP folder qualifies only while its attempt has no recorded `round_completed_on` date. Offer Finish registration for an ended WIP attempt. Reuse its saved topic ID, attempt ID (`round_id`) and completion date. For a scheduled review, first check the matching topic's WIP progress for a saved **Core coverage checkpoint** without `round_completed_on`. Offer to continue that same attempt with its saved `round_id`, active time, step and outstanding questions. Do not start a second attempt automatically. Otherwise a scheduled review starts fresh even if an earlier folder has pending saves.
 
 ### Automatic resumption with no arguments
 
@@ -63,7 +63,7 @@ When `$ARGUMENTS` is empty for a direct `/sysd-solve` invocation:
 3. **Multiple WIP sessions** → list the topic, start date, and current progress of each, then ask which one to continue.
 4. **No WIP sessions** → reply that no practice session is in progress, and suggest a problem as described in **Choose a new problem**.
 
-When `/practice` hands off to a new problem without a topic, suggest one as described in **Choose a new problem** and wait, instead of automatically restoring an unrelated WIP session. An independent review starts from its neutral prompt and uses Phase 2 after submission; do not restore old designs before that attempt.
+When `/practice` hands off to a new problem without a topic, suggest one as described in **Choose a new problem** and wait, instead of automatically restoring an unrelated WIP session. A new independent review (not a continuation of its own core coverage checkpoint) starts from its neutral prompt and uses Phase 2 after submission; do not restore old designs before that attempt.
 
 ### Choose a new problem
 
@@ -271,7 +271,7 @@ Before every follow-up or canvas-review request, update objective statuses from 
    - **Single points of failure**: are any present?
    - **Cost**: is the design overengineered?
 3. Compare it with an appropriate reference design and identify gaps and improvements.
-4. Summarize strengths, evidenced gaps, objectives left unassessed and future learning. Record the stopping reason. Offer Phase 3 and follow its reflection and save-confirmation rules.
+4. Summarize strengths, evidenced gaps, objectives left unassessed and future learning. Record the stopping reason. If core coverage alone is missing, end the graded flow here: do not enter Phase 3, mark complete, or call `practice_finish_round`. Invite optional reflection and offer a WIP checkpoint. Preview the evidence, unanswered questions, current step and active time under **Core coverage checkpoint** in progress.md; save on confirmation with the same round ID and no completion date. If declined, make no write, state that this update was not saved and leave the schedule unchanged. Do not claim an unsaved checkpoint can be resumed. Otherwise offer Phase 3 and follow its reflection and save-confirmation rules.
 
 ## Phase 3 - Save learning evidence
 

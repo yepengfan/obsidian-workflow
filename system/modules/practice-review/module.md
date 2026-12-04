@@ -5,7 +5,7 @@ type: knowledge
 status: active
 enabled: true
 created: 2026-11-11
-updated: 2026-11-28
+updated: 2026-12-04
 depends_on: [dashboard]
 requires:
   plugins: [dataview]
@@ -83,7 +83,7 @@ This file owns `consumers`, the global `schedule` and `shared_criteria`.
 - `schedule` is the one rule every module follows. An item starts at stage 0, meaning it has never passed. A pass moves it up one stage and waits that stage's interval (1, 3, 7, 14, 30, then 60 days). A pass at the top stage archives it. A failed attempt drops `on_fail.step_back` stages, never below 0, and is retried after `on_fail.retry_days`. Intervals count from the day the attempt ended, and early attempts count. Modules cannot change the rule.
 - Each module declares `pass_criteria` in its own `module.md`: shared criteria by id, plus its own with an `id` and a `rule`. `shared_criteria` defines the criteria every module means the same way.
 - `placement_interval` lets a module place a familiar item directly. The item's first attempt, recorded as a placement, moves it on a pass to the stage that waits that interval instead of stage 1; it must be one of `schedule.intervals`. A failed placement is an ordinary fail. Only modules that declare it can record placements.
-- Every ended attempt is judged, including the first attempt at a new problem. The agent judges each criterion with its evidence; the MCP server checks that every declared criterion was judged and computes the result: an attempt passes only when every criterion is met.
+- Judge every ended attempt, including first attempts, unless the module specifies an ungraded checkpoint. When only System Design core coverage is missing, offer a WIP checkpoint without registering a grade or changing the schedule. The agent judges each criterion with its evidence; the MCP server checks that every declared criterion was judged and computes the result: an attempt passes only when every criterion is met.
 
 A module can be reviewed only when all five hold: this module is enabled, its `consumers` entry is enabled, its own module is enabled, its entry and pass criteria are valid, and the MCP server has imported its workflow. The `practice` tool reports the failed condition for each unavailable module. See [[Learning/Practice/Review/AGENTS|Practice review rules]] for practice and review handoffs.
 
