@@ -90,7 +90,7 @@ return (async () => {
         );
         const status = list(p.file.tags).includes("#system-design/wip") && date(p.round_completed_on)
           ? "Finish registration"
-          : ["wip", "planned", "done"].find((s) =>
+          : ["wip", "planned", "done", "retired"].find((s) =>
               list(p.file.tags).includes(`#system-design/${s}`),
             ) || "unknown";
         const index = roadmap.findIndex((item) =>
@@ -134,14 +134,15 @@ return (async () => {
               ["wip", "In progress"],
               ["planned", "Planned"],
               ["done", "Completed"],
+              ["retired", "Retired"],
               ["unknown", "Needs status"],
             ],
             match: (r, value) => r.status === value,
           },
         ],
         sort: (a, b) =>
-          ["Finish registration", "wip", "planned", "done", "unknown"].indexOf(a.status) -
-            ["Finish registration", "wip", "planned", "done", "unknown"].indexOf(b.status) ||
+          ["Finish registration", "wip", "planned", "done", "retired", "unknown"].indexOf(a.status) -
+            ["Finish registration", "wip", "planned", "done", "retired", "unknown"].indexOf(b.status) ||
           a.order - b.order ||
           a.path.localeCompare(b.path),
         columns: [

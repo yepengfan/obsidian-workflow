@@ -38,7 +38,7 @@ Ongoing system design practice: interactive guidance → design review → patte
 - **Patterns/**: One file per pattern, with frontmatter driving Dataview.
 - **Log/**: Practice session records.
 - **Courses/**: Course notes, such as Hello Interview.
-- **Solutions/**: One folder per session, following `planned → wip → done`.
+- **Solutions/**: One folder per session, following `planned → wip → done`, or `wip → retired` for a superseded ungraded checkpoint (never resumed or registered).
 - **`roadmap`**: the learning plan whose frontmatter `roadmap` lists the problems in order. `practice` suggests its first problem without a finished session for new practice.
 
 ### Data Flow
