@@ -87,12 +87,12 @@ When `/practice` hands off to a new problem without a topic, suggest one as desc
      topic: <full problem description>
      started: <today>
      source: Hello Interview
-     excalidraw: "[[Learning/Practice/System-Design/Solutions/<topic>-<today>/<topic>.excalidraw]]"
+     excalidraw: "[[Learning/Practice/System-Design/Solutions/<chosen-folder>/<topic>.excalidraw]]"
      tags: [system-design/wip]
      ```
      Include an empty Progress table with all six steps marked ⬜, empty Pending Questions and Key Learnings sections, and an empty Next Session section.
 
-4. Tell the learner: "The Solution folder is ready. Open Excalidraw to start drawing." Include its wikilink.
+4. Tell the learner: "The Solution folder is ready. Open Excalidraw to start drawing." Use the same verified canvas wikilink as progress.md, substituting the actual chosen folder (including any UUID suffix).
 
 For new practice, run the **Pre-problem check** before step 3 creates the folder, and before a planned skeleton becomes WIP or its canvas is opened. A planned skeleton stays planned while the learner triages blocks or stops before starting the design, so it is never offered as a session to resume.
 
