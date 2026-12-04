@@ -51,7 +51,7 @@ Early attempts count like on-time ones. A pause is not recorded and leaves the s
 
 ## Judging an attempt
 
-Every ended attempt is judged, including the first attempt at a new problem. Each module declares `pass_criteria` in its own `module.md`, referring to `shared_criteria` here by id or adding its own with a rule. Judge every criterion of the module, once each, with the evidence for the judgment. Do not decide pass or fail: the MCP server checks that every criterion was judged and passes the attempt only when all are met. Show the learner each judgment with its evidence before the confirmed save.
+Judge every ended attempt, including the first attempt at a new problem, except when the module calls for an ungraded checkpoint. In System Design, if missing core coverage alone prevents a pass, debrief and offer to preserve the evidence and outstanding questions in WIP without registering a grade or changing the schedule. Each module declares `pass_criteria` in its own `module.md`, referring to `shared_criteria` here by id or adding its own with a rule. Judge every criterion of the module, once each, with the evidence for the judgment. Do not decide pass or fail: the MCP server checks that every criterion was judged and passes the attempt only when all are met. Show the learner each judgment with its evidence before the confirmed save.
 
 - `no_substantive_help` means the same in every module: the learner proposed every mechanism, approach and answer direction. Neutral interviewer probes are not help; a hint, a named technique, a corrected approach or a revealed answer is.
 - `within_time_limit` uses the module's `time_limit`. Work may continue past it to finish, but the attempt does not pass.

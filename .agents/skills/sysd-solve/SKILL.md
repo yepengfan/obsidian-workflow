@@ -39,12 +39,12 @@ After completion, reflection and confirmation, use the shared review recording p
 
 ## Judge the attempt
 
-Every ended attempt is judged, including new practice. Judge each criterion in `pass_criteria["system-design"]` from `practice`, once each, with the evidence for your judgment:
+Debrief when the learner stops. If missing assessment coverage alone prevents a pass, offer a WIP checkpoint of the evidence and outstanding questions, not a graded registration. Leave the schedule unchanged; resume with the outstanding questions. Otherwise judge the ended attempt, including new practice. Judge each criterion in `pass_criteria["system-design"]` from `practice`, once each, with the evidence for your judgment:
 
 - `no_substantive_help`: the learner proposed every mechanism, approach and answer direction. A hint, a named technique, a corrected approach or a revealed answer is help.
 - `within_time_limit`: the attempt reached the end of Deep Dives within the System Design time limit (`time_limits["system-design"]`) of verified active time. Continuing past the check-in is allowed, but this criterion is then not met. Unknown elapsed time is not met.
 - `all_steps_done`: all six steps were completed.
-- `core_blocks_partial`: use the Problems row found while discovering the objectives, and submit its id as `problem`. Met when every block in its `core` column has at least one learner observation tagged with that `block` in this attempt, and all of them are `mastered` or `partial`. The server checks this judgment. For a problem without a row, judge it on the item's `concept_ids` instead and leave out `problem`.
+- `core_blocks_partial`: use the Problems row found while discovering the objectives, and submit its id as `problem`. Met when every block in its `core` column has assessed learner evidence tagged with that `block` in this attempt, and none is `weak`. Ignore `uncovered`: it is not assessed evidence, even alongside `mastered` or `partial`. The server checks this judgment. For a problem without a row, judge it on the item's `concept_ids` instead and leave out `problem`.
 
 Do not decide pass or fail yourself: the MCP server checks that every criterion was judged and computes the result. Show the learner each judgment with its evidence in the debrief and include it in the confirmed save preview.
 
