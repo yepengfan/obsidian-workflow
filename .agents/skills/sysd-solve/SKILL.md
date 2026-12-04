@@ -26,7 +26,7 @@ Check the review queue for that ID. For an existing item, read its summary with
 
 - **New practice.** The topic has no review item yet. Coaching is allowed: let the learner draw first, ask them to trace one request, then give one targeted question or hint at a time. Leave the next edit to them. Register the item during the confirmed completion save.
 - **Archived.** The topic's item is archived: `practice_review` fails with `review_archived`, or returns an item whose `status` is not `active`. Practice it like new practice, but it cannot be recorded until reactivated: follow the archived-item rule in `Learning/Practice/Review/AGENTS.md` and do not call `practice_finish_round` for it, because finishing would bind the session to a registration that cannot complete.
-- **Review.** The topic has an active item. Start from the neutral prompt and keep prior solutions and canvases closed until the attempt ends. Let the learner drive. Clarify the current functional flow during High-Level Design. In Deep Dives, probe a tradeoff or failure scenario tied to an agreed non-functional requirement. Hold design feedback until the debrief.
+- **Review.** The topic has an active item. Before starting fresh, check this item's open WIP sessions for its own **Core coverage checkpoint** without a completion date. Offer to resume it with its round ID, active time and neutral questions; only restore its working design if the learner chooses that continuation. For a new review start from the neutral prompt and keep prior solutions and canvases closed until the attempt ends. Let the learner drive. Clarify the current functional flow during High-Level Design. In Deep Dives, probe a tradeoff or failure scenario tied to an agreed non-functional requirement. Hold design feedback until the debrief.
 
 Both are judged the same way (see **Judge the attempt**). There are no guided rounds or fixed round counts: the item's stage and the global schedule rule decide when it is reviewed next. Interviewer probes that ask the learner to explain or extend their own choices are not help. If the learner asks for guidance at any time, give it, keep the drawing, current step and UUID, and track it: substantive help fails `no_substantive_help`.
 
@@ -261,6 +261,8 @@ Before every follow-up or canvas-review request, update objective statuses from 
 - Iterate with the learner and save the confirmed diagram to the Pattern card.
 
 ## Phase 2 - Review the design
+
+Before any debrief, reference comparison or preflight disclosure, privately check coverage. If missing core coverage is the only blocker, skip all numbered review steps: offer a neutral WIP checkpoint, retaining only learner-stated evidence, neutral open questions, round ID, step and verified active time. On consent save it as **Core coverage checkpoint** without a completion date. If declined, do not write. In either case stop here: no feedback revealing target techniques, grade, Phase 3 or schedule change.
 
 1. Receive the learner's design as text or a diagram.
 2. Assess the agreed objectives using the available evidence. Apply these lenses where relevant:
