@@ -25,7 +25,7 @@ pass_criteria:
   - id: all_steps_done
     rule: All six Delivery Framework steps were completed - Requirements (including estimates), Core Entities, API, Data Flow, High-Level Design and Deep Dives.
   - id: core_blocks_partial
-    rule: Every core block of the problem in Blocks.md has a learner observation tagged with it, all mastered or partial. For a problem missing from Blocks.md, the item's concept_ids are its core blocks.
+    rule: Every core block of the problem in Blocks.md has assessed learner evidence tagged with it (mastered or partial), and none is weak. Ignore uncovered observations. If missing coverage is the only unmet condition, checkpoint rather than register a failure. For a problem missing from Blocks.md, the item's concept_ids are its core blocks.
 tags: [system/module]
 ---
 
