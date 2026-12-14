@@ -43,7 +43,7 @@ Direct `/practice-review-today [id]` retains its queue listing or selected-item 
 
 | Result | Next review |
 | --- | --- |
-| Pass | Move up one stage and wait that stage's interval: 1, 3, 7, 14, 30, then 60 days |
+| Pass | Move up one stage and wait that stage's interval: 1, 3, 7, 14, then 30 days |
 | Pass at the top stage | With `archive_after_final: true`, set `status: archived`, `archived_on` to the completion date and `next_review` to null |
 | Fail | Step back `on_fail.step_back` stage (never below 0) and retry after `on_fail.retry_days` |
 

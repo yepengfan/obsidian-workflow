@@ -5,8 +5,7 @@
       3,
       7,
       14,
-      30,
-      60
+      30
     ],
     "step_back": 1,
     "retry_days": 1
@@ -88,43 +87,35 @@
     {
       "date": "2026-12-03",
       "attempt_id": "r8",
-      "unmet": [],
-      "stage": 5,
-      "next_review": "2027-01-02",
-      "status": "active"
-    },
-    {
-      "date": "2027-01-02",
-      "attempt_id": "r9",
       "unmet": [
         "all_steps_done",
         "core_blocks_partial"
       ],
-      "stage": 4,
-      "next_review": "2027-01-03",
+      "stage": 3,
+      "next_review": "2026-12-04",
       "status": "active"
     },
     {
-      "date": "2027-01-03",
+      "date": "2026-12-04",
+      "attempt_id": "r9",
+      "unmet": [],
+      "stage": 4,
+      "next_review": "2026-12-18",
+      "status": "active"
+    },
+    {
+      "date": "2027-01-02",
       "attempt_id": "r10",
       "unmet": [],
       "stage": 5,
-      "next_review": "2027-02-02",
+      "next_review": "2027-02-01",
       "status": "active"
     },
     {
-      "date": "2027-03-04",
+      "date": "2027-02-01",
       "attempt_id": "r11",
       "unmet": [],
-      "stage": 6,
-      "next_review": "2027-05-03",
-      "status": "active"
-    },
-    {
-      "date": "2027-05-03",
-      "attempt_id": "r12",
-      "unmet": [],
-      "stage": 6,
+      "stage": 5,
       "next_review": null,
       "status": "archived"
     }

@@ -348,7 +348,7 @@ test("each stored attempt shows its stage, date and unmet criteria as recorded",
     );
   });
   const top = buildSnapshot(
-    [item("top", { stage: 6 }), item("above", { stage: 7 })],
+    [item("top", { stage: 5 }), item("above", { stage: 6 })],
     TODAY,
     ATTEMPTS.schedule.intervals,
   );
@@ -356,7 +356,7 @@ test("each stored attempt shows its stage, date and unmet criteria as recorded",
     top.items.map((p) => [p.id, p.stage]),
     [
       ["above", null],
-      ["top", 6],
+      ["top", 5],
     ],
   );
   assert.deepEqual(
@@ -367,8 +367,7 @@ test("each stored attempt shows its stage, date and unmet criteria as recorded",
       [2, 3, 0],
       [3, 7, 0],
       [4, 14, 0],
-      [5, 30, 0],
-      [6, 60, 1],
+      [5, 30, 1],
     ],
   );
 });
@@ -411,7 +410,7 @@ test("the item list groups modules and shows each failed item's unmet criteria",
   );
   const text = f.elements().map((p) => p.textContent);
   assert.ok(text.includes("Not met: no substantive help, within time limit"));
-  assert.ok(text.includes("2 of 6"));
+  assert.ok(text.includes("2 of 5"));
   assert.ok(text.includes("No recorded result"));
   assert.ok(text.includes("Passed"));
   assert.ok(!text.some((p) => /Round|Guided|Mock/.test(p)));
