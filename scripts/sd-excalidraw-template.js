@@ -89,7 +89,7 @@ const drawing = {
   elements: elements.map((e) => e.el),
   appState: {
     theme: "light",
-    viewBackgroundColor: "#ffffff",
+    viewBackgroundColor: "#f8f9fa",
     currentItemStrokeColor: "#1e1e1e",
     currentItemBackgroundColor: "transparent",
     currentItemFillStyle: "solid",
