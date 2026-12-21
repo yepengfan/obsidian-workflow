@@ -8,7 +8,7 @@ System files for my Obsidian knowledge management vault. Content (notes, highlig
 on pushes to `main`, and on manual dispatch after the workflow is merged.
 It checks the tracked test files automatically:
 
-- JavaScript: dashboard, review, journal, and task-board functions on Node.js 22,
+- JavaScript: dashboard, review, journal, task-board, and canvas-template functions on Node.js 22,
   in UTC, Australia/Brisbane, and America/New_York.
 - Python: book-tooling functions, shared JSON parsing, feed deduplication, and
   practice-review scheduling on Python 3.13.
