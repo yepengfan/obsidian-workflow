@@ -40,8 +40,14 @@ Triage only a block whose `item` is null: one with any item, active or archived,
 ## Primer
 
 1. Read the block's article (`note`) with `practice_read_note`, or with `read_note` chunks when it is too large. Take the points from the block's entry in `practice`; call `practice_review` once the item exists.
-2. Teach the points one at a time: ask what the learner already knows, explain the mechanism and its main tradeoff, and ask them to restate it in their own words. Aim for about 20 minutes.
-3. End with a short drawing check on two of the points, following **Review** steps 2 to 4.
+2. Teach the points one at a time, with a visual first and only a sentence or two of text around it. Cover each point's mechanism and its main tradeoff. Aim for about 20 minutes.
+   - Ask what the learner already knows.
+   - Show the mechanism with the best visual this client can render: a step-through animation for a process over time, a diagram for structure, a side-by-side for a tradeoff. The learner controls the steps. If the client cannot render interactive visuals, show a short sequence of diagrams instead.
+   - Before the key step, ask the learner to predict what happens, then reveal it.
+   - Ask them to restate the point in their own words.
+
+   Do not teach a point with text alone.
+3. End with a short drawing check on two of the points, following **Review** steps 2 to 4. Use a new scenario and do not show the teaching visuals again.
 4. Judge and save as in **Judge the attempt** and **Save**. The guidance given fails `no_substantive_help`, so the item starts at stage 0 and is reviewed the next day.
 
 ## Review
