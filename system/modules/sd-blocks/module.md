@@ -5,7 +5,7 @@ type: knowledge
 status: active
 enabled: true
 created: 2026-11-28
-updated: 2026-12-23
+updated: 2026-12-24
 depends_on: [dashboard, practice-review, system-design]
 requires:
   plugins: [dataview, excalidraw]
