@@ -5,7 +5,7 @@ type: knowledge
 status: active
 enabled: true
 created: 2026-11-11
-updated: 2026-12-14
+updated: 2026-12-26
 depends_on: [dashboard]
 requires:
   plugins: [dataview]
