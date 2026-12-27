@@ -29,7 +29,7 @@ Use English for coaching, learner explanations and reflections, and newly author
 1. Receive a problem, such as "Design YouTube", and guide requirements analysis without directly giving the architecture.
 2. Follow the six-step Delivery Framework: Requirements → Core Entities → API → Data Flow → High-Level Design → Deep Dives.
 3. Generate a Mermaid architecture diagram at Step 5 and iterate with the learner.
-4. Give the complete design only when explicitly requested, for example "show me the design" or "I give up".
+4. Before the results, give the complete design only when explicitly requested, for example "show me the design" or "I give up".
 5. Review the learner's design for soundness, tradeoffs, and possible improvements.
 6. After review passes, save pattern cards with architecture diagrams and write the Log according to the skill's confirmation rules.
 

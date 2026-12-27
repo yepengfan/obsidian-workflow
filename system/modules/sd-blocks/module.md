@@ -70,7 +70,7 @@ Review records refer to block and point ids only, so the text of a point can cha
 - **Primer.** Teaches the block's points one at a time with a visual first, each visual complete enough to answer its question from the screen, then ends with a short drawing check on a new scenario. Like every ended attempt it is judged; guidance usually fails `no_substantive_help`, so the item starts at stage 0 and is reviewed the next day.
 - **Placement.** An ordinary review recorded with `placement: true` on the item's first attempt. Passing it starts the item at the stage that waits `placement_interval` days (14), instead of stage 1. Failing it is an ordinary fail.
 - **System Design signals.** A System Design round that answers a block `partial` or `weak` brings the block's review forward to the next day, and reactivates it when it was archived. The item keeps its stage.
-- **Review.** A 20-minute scenario drawn on a fresh canvas, then one or two follow-up questions. Each review examines two or three points, preferring points never examined, then points last answered weakly, then the least recently examined.
+- **Review.** A 20-minute scenario drawn on a fresh canvas, then one or two follow-up questions. Each review examines two or three points, preferring points never examined, then points last answered weakly, then the least recently examined. After the results it shows the best solution and how the learner's differs, which never changes a result.
 
 ## Quick Start
 

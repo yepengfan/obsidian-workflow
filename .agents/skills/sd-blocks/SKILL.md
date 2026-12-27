@@ -60,7 +60,7 @@ Triage only a block whose `item` is null: one with any item, active or archived,
    - Ask them to restate the point in their own words.
 
    Do not teach a point with text alone.
-3. End with a short drawing check on two of the points, following **Review** steps 2 to 4. Use a new scenario and do not show the teaching visuals again.
+3. End with a short drawing check on two of the points, following **Review** steps 2 to 6. Use a new scenario and do not show the teaching visuals again.
 4. Judge and save as in **Judge the attempt** and **Save**. The guidance given fails `no_substantive_help`, so the item starts at stage 0 and is reviewed the next day.
 
 ## Review
@@ -70,6 +70,11 @@ Triage only a block whose `item` is null: one with any item, active or archived,
 3. Call `practice_block_template` with the block id, the attempt ID and the scenario. It opens a fresh canvas showing the scenario. Keep earlier review canvases and the article closed until the attempt ends. Start the learner's time limit, `time_limits["sd-blocks"]` minutes, and follow the canvas rules in the MCP entry instructions.
 4. When the drawing is done, ask one or two follow-up questions about the examined points the drawing left open. Neutral probes, such as what happens when a component fails or the load grows tenfold, are not help. Naming the technique, correcting the approach or giving the answer is.
 5. Debrief. For each examined point, give a result of `mastered`, `partial` or `weak` with its evidence from the canvas or the answers. Then explain what was missed, with the article as reference.
+6. Show the best solution for this scenario, after the results. It never changes a result.
+   - Give the solution first, with a drawing or code. Then say where the learner's differs, why the best one is better for these requirements, and when the learner's would be the better choice. Do not restate the learner's solution, which is on the canvas, or the gaps already explained in step 5.
+   - Take it from the block's article, or from another block's article when that fits better, and name the source. Say which parts are your own judgment because no article covers them.
+   - If the learner's solution is already the best, say so. Do not invent an improvement.
+   - Cover only points assessed in this attempt.
 
 ## Judge the attempt
 
@@ -85,5 +90,5 @@ Do not decide pass or fail yourself; the server computes it. Show each judgment 
 
 1. Ask for the learner's own short reflection, then preview the canvas save and the review record together and wait for explicit confirmation.
 2. Save the canvas with `practice_save_canvas` at the template's path, using a null revision.
-3. Call `practice_finish_round`. Put `id: sdb-<block>`, `domain: sd-blocks`, the block's title and the prompt `Review the <title> building block in a fresh scenario.` in `topic`. Put the attempt ID, the actual local completion date, the reflection, `criteria`, `points` (one `{id, result, evidence}` per examined point) and the scenario as `submission` in `attempt`. Add `placement: true` only for a triage review of a familiar block, whose `item` was null, so it is always the item's first attempt.
+3. Call `practice_finish_round`. Put `id: sdb-<block>`, `domain: sd-blocks`, the block's title and the prompt `Review the <title> building block in a fresh scenario.` in `topic`. Put the attempt ID, the actual local completion date, the reflection, `criteria`, `points` (one `{id, result, evidence}` per examined point) and the scenario as `submission` in `attempt`. Add `placement: true` only for a triage review of a familiar block, whose `item` was null, so it is always the item's first attempt. Add the best solution and the difference to `observations`, under **Best solution**.
 4. Report the returned stage and next review date. A passed placement starts at the stage that waits `placement_intervals["sd-blocks"]` days. Continue with the next due review, or offer the next block to triage.
