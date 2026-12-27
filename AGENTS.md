@@ -32,7 +32,7 @@ This is Ted's personal Obsidian vault for knowledge management, reading notes, w
   - `ai-digest/` — Hybrid Python + Claude Code RSS digest pipeline. Python fetches 92 Karpathy-curated feeds and deduplicates (`fetch.py`), then Claude Code CLI scores and summarizes bilingually (`prompts/score.md`, `prompts/summarize.md`), and Python assembles Obsidian markdown reports (`write_reports.py`). Run via `bash scripts/ai-digest/run.sh`.
   - `github-trending/` — GitHub trending repos pipeline. Python fetches trending repos via GitHub Search API (`fetch.py`), Claude Haiku categorizes and scores with bilingual one-liners (`enrich.py`, `prompts/enrich.md`), and Python assembles Obsidian markdown reports (`write_reports.py`). Run via `bash scripts/github-trending/run.sh`.
 - **Profile/** — Personal assessment and self-development. Contains `Personal Baseball Card.md` (Ray Dalio-inspired Baseball Card with PrinciplesYou assessment + self-evaluation + cross-validation), PrinciplesYou assessment PDF, and profile photo. The full Baseball Card renders at `Profile/Dashboard.md`; Home shows a compact radar preview.
-- **Templates/** — Note templates for all major workflows (Work Daily, Work Project, Learning Plan, Learning Week, Brownbag Session, Task Board, Zettel, Inbox, Home backup, Work Dashboard/Weekly/Monthly backups).
+- **Templates/** - Note templates for all major workflows (Work Daily, Work Project, Learning Plan, Learning Week, Brownbag Session, Task Board, Zettel, Inbox, Home backup, Work Weekly/Monthly backups).
 - **system/** — Module registry and control center. Each vault feature is a "module" with a standardized manifest in `system/modules/`. The `system/registry.md` is a Dataview-powered dashboard showing all modules, their status, commands, dependencies, and configuration locations. **When adding a new feature, create a module file first** — see `system/README.md` for the workflow.
 - **WeRead/** — Book highlights synced from WeRead (微信读书). **DO NOT MODIFY / DO NOT MOVE** — this folder is auto-synced by plugin, folder path is fixed.
 - **Work/** — Work documentation, organized by year and project
@@ -47,7 +47,6 @@ This is Ted's personal Obsidian vault for knowledge management, reading notes, w
 - **GETTING_STARTED.md** — Onboarding guide for new users. Start here if you're setting up this vault for the first time.
 - **Home.md** - Compact module dashboard and feature entry. Runtime: `scripts/dashboard/home/view.js` and `view.css`; shared shell, icons, controls, and styling: `scripts/dashboard/ui/`. See `scripts/dashboard/README.md` for dashboard maintenance and validation. Each card opens the module dashboard; full details live in `scripts/dashboard/<module>/view.js`. Sync the wrapper and decisions in `Templates/Home.md` when changing the structure.
 - **sortspec.md** — Custom file explorer sort order (Custom File Explorer Sorting plugin). Do not delete.
-- **Work/Work Dashboard.md** — Work dashboard with task views and project summary.
 - **Templates/Work Daily.md** — Template for daily work notes.
 - **Templates/Work Project.md** — Template for project pages.
 - **Templates/Learning Plan.md** — Template for `00_plan.md` (learning plan goals and phases).
@@ -57,7 +56,6 @@ This is Ted's personal Obsidian vault for knowledge management, reading notes, w
 - **Templates/Brownbag Session.md** - Template for manually creating brownbag session plans.
 - **Templates/Task Board.md** — Template for the vault-wide Covey/Eisenhower board (used by `/task-add` `/task-board`). Live file is `Tasks/Board.md`.
 - **Templates/Home.md** - Reference backup + design decisions log for `Home.md` (current wrapper and dashboard design history).
-- **Templates/Work Dashboard.md** — Reference backup + design decisions log for `Work/Work Dashboard.md`.
 - **Templates/Work Weekly View.md** — Reference backup + design decisions log for `Work/Weekly View.md`.
 - **Templates/Work Monthly View.md** — Reference backup + design decisions log for `Work/Monthly View.md`.
 
@@ -74,7 +72,7 @@ This is Ted's personal Obsidian vault for knowledge management, reading notes, w
 - **Project tasks**: Group tasks under `### ProjectName` headings in daily notes (e.g., `### IS2`, `### IFM`). The heading name must match the filename in `Work/Projects/`. Dataview queries use `t.section.subpath` to filter tasks by project.
 - **Daily note H1**: Use `# DayName` only (e.g., `# Tuesday`). The date is already in the filename and `date:` frontmatter - repeating it in the H1 is redundant. `Templates/Work Daily.md` and `/work-daily` follow this format.
 - **Dataview tag filtering**: Use `p.file.tags.includes("#tag")` (not `p.tags`) in dataviewjs queries for reliable tag matching.
-- **Dashboard template sync**: When editing `Work/Work Dashboard.md`, `Work/Weekly View.md`, `Work/Monthly View.md`, or `Tasks/Board.md`, update the corresponding `Templates/Work *.md` / `Templates/Task Board.md` reference file and bump its `updated:` frontmatter date. Append a new dated `> [!note]` entry to the Design Decisions section when making structural changes.
+- **Dashboard template sync**: When editing `Work/Weekly View.md`, `Work/Monthly View.md`, or `Tasks/Board.md`, update the corresponding `Templates/Work *.md` / `Templates/Task Board.md` reference file and bump its `updated:` frontmatter date. Append a new dated `> [!note]` entry to the Design Decisions section when making structural changes.
 - **Mermaid edge labels**: Never use `1.` `2.` `3.` in Mermaid edge labels (e.g., `-->|1. check|`) — Obsidian's renderer parses them as markdown lists and shows "Unsupported markdown: list". Use circled numbers instead: `-->|① check|` `-->|② miss|` `-->|③ write back|`.
 - **Gitignored content & search tools**: Most content folders (`Learning/Practice/*`, `Work/`, `Tasks/`, `Zettelkasten/*`, `Inbox/`, etc.) are gitignored (synced via S3/iCloud, not git — see `.gitignore`). `Glob`/`Grep` respect `.gitignore` and silently return 0 results for these paths. Any skill/command that needs to scan such folders (e.g. detecting in-progress sessions) must use a shell directory listing (`ls`/`find`) instead.
 

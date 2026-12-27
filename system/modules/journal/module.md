@@ -5,7 +5,7 @@ type: utility
 status: active
 enabled: true
 created: 2026-11-09
-updated: 2026-11-17
+updated: 2026-12-27
 depends_on: [dashboard]
 requires:
   plugins: [dataview, chatting-with-ai]
@@ -27,7 +27,7 @@ tags: [system/module]
 - 首页 `dv.view("scripts/journal", { app })` 显示近 7 天日期按钮、折叠待回看，以及累计/本月/近 7 天记录天数。首页不展开记录或回顾内容。今天按钮采用独立标签、加粗日期和静态淡色外圈高亮；打卡圆点仍仅代表已保存内容。
 - `Templates/Journal Daily.md` 初始化 `Journal/Daily/YYYY-MM-DD-timestamp.md`，timestamp 为 Unix 毫秒时间戳，每篇独立文件；旧日期文件兼容读取。`Templates/Journal Review.md` 初始化 `Journal/Review.md`。已有文件永不覆盖初始化。记录天数按日期去重。
 - AI 根据 Guide 写 daily、滚动回顾及原事件的待回看 checklist。Home 监听数据文件变动，自动重算视图；AI 不改首页代码。
-- `Journal/Daily/` 和 `Journal/Review.md` 由现有 vault 同步服务同步，gitignore 保护；不随 PR 发布私人记录。
+- `Journal/` 下除 `Dashboard.md` 和 `Guide.md` 外的所有文件由现有 vault 同步服务同步，gitignore 保护；不随 PR 发布私人记录。
 
 ## Quick Start
 1. 在手机或电脑启用并登录 Chatting with AI（ChatGPT account 或已有 API 配置均可）。

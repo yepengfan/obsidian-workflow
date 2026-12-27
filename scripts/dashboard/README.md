@@ -1,6 +1,6 @@
 # Home and module dashboards
 
-`Home.md` is the compact overview and entry point. Its 14 cards open dedicated module dashboards. Feeds is omitted from Home; its pipelines and history are unchanged.
+`Home.md` is the compact overview and entry point. Its 13 cards open dedicated module dashboards. Feeds is omitted from Home; its pipelines and history are unchanged.
 
 All dashboards use `ui/view.js` and `ui/view.css` for one visual language: Home navigation, the same module icon, a single title, accent color, typography, 12px card corners, metric cards, and keyboard focus styles. Wrappers use `cssclasses: [dashboard, module-dashboard]` to hide Obsidian's duplicate filename title. Styles are scoped to dashboard pages.
 
@@ -20,7 +20,6 @@ All dashboards use `ui/view.js` and `ui/view.css` for one visual language: Home 
 | Zettelkasten    | Unbounded cards; unclear link counts                  | Status/topic/search filters, pagination, update ordering, explicit reference counts and candidate actions   |
 | Articles        | Unlimited title list and source dropdown only         | Totals, source/search filters, update dates and pagination                                                  |
 | Essays          | Bare index without consistent navigation              | Shared summary and searchable writing library                                                               |
-| Work            | Large repeated time summaries and embedded sessions   | Today, searchable projects and dated notes; explicit links to time views and Brownbag                       |
 | Brownbag        | Bare table without progress browsing                  | Acceptance-based totals and status filter; session template entry                                           |
 | Profile         | Tiny labels and motion-heavy card                     | Readable static card, full profile entry, and labeled assessment dimensions                                 |
 
@@ -36,7 +35,7 @@ The shared shell is presentation only. Copy actions explicitly copy an agent com
 
 ## Content and privacy
 
-Only generic dashboard wrappers are tracked in the Essays and Work directories. Their records, projects and session folders remain ignored. `Tasks/Board.md` contains private records and remains ignored; mirror its wrapper in `Templates/Task Board.md`. Work and Home wrappers are mirrored in their reference templates with dated design decisions.
+Only generic dashboard wrappers are tracked in the Essays and Work directories. Their records, projects and session folders remain ignored. `Tasks/Board.md` contains private records and remains ignored; mirror its wrapper in `Templates/Task Board.md`. The Home wrapper is mirrored in its reference template with dated design decisions.
 
 Do not edit plugin-synced Matter, Instapaper, WeRead or Apple Books highlights. The dashboards only read those sources. Books count chapter understanding only when the progress tracker says `done`, independently of the reading percentage. Archived plans and review items remain available through their filters/history.
 
