@@ -51,7 +51,7 @@ Triage only a block whose `item` is null: one with any item, active or archived,
      - Only the one thing being asked about is hidden, shown as `?`. Never leave out anything else to avoid giving away the answer: say what is hidden instead.
      - The question names the exact command or moment it asks about, not "what happens next".
    - Before sending a visual with a question, test it as a learner who sees only the drawing:
-     1. List every fact needed to reach the answer.
+     1. List every fact needed to reach the answer. If the answer follows directly from the rule being taught, keep that rule out of the drawing and the text until the reveal, and tell the learner it is hidden.
      2. Point to where each fact appears in the drawing. If one is missing, or is only in the text, add it to the drawing.
      3. Read the question again. If it can be understood in two ways, or asks two things, rewrite it.
 
