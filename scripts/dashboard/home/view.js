@@ -541,19 +541,6 @@ async function renderHome(dv, app, Notice) {
     );
     link(essays.footer, "Essays/index.md", "Writing library →");
   }
-  const work = card(
-    knowledge,
-    "work",
-    "Work",
-    "work",
-    "Work/Work Dashboard.md",
-  );
-  if (work.active) {
-    const shortcuts = work.body.createEl("div", { cls: "home-shortcuts" });
-    for (const label of ["Daily tasks", "Project status", "Week / month views"])
-      shortcuts.createEl("span", { text: label });
-    link(work.footer, "Work/Work Dashboard.md", "Work overview →");
-  }
   const brownbag = card(
     knowledge,
     "brownbag",

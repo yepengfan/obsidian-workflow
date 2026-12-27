@@ -1,12 +1,15 @@
 ---
 tags: template
 for: Home
-updated: 2026-11-17
+updated: 2026-12-27
 ---
 
 %% Reference template for Home.md. Not used to create new notes — edit the live file directly. Update this file whenever the dashboard structure changes, and bump the `updated:` frontmatter date. Append a new dated `> [!note]` entry to Design Decisions when making structural changes. %%
 
 ## Design Decisions
+
+> [!note] 2026-12-27 - Work card removed
+> - The Work Dashboard is no longer used, so its page, view script and Home card were removed. Brownbag keeps its own card.
 
 > [!note] 2026-11-17 - Consistent module navigation and presentation
 > - Home and all module dashboards share the same header, icons, typography, spacing, and English control labels. Module libraries use shared search, filters, result counts, and pagination.

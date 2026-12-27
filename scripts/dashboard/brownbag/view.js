@@ -4,10 +4,7 @@ return (async () => {
     title: "Brownbag",
     icon: "◉",
     description: "Sharing sessions and acceptance progress.",
-    links: [
-      ["Work", "Work/Work Dashboard.md"],
-      ["Session template", "Templates/Brownbag Session.md"],
-    ],
+    links: [["Session template", "Templates/Brownbag Session.md"]],
   };
   await dv.view("scripts/dashboard/ui", shared);
   const ui = shared.ui;

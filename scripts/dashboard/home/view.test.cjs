@@ -158,7 +158,7 @@ test("the isolated Dataview custom view renders every module and handles interna
     { dv, input: { app, Notice: class {} }, setTimeout, clearTimeout, Date },
   );
   const all = roots.flatMap((r) => r.all());
-  assert.equal(all.filter((el) => el.tag === "h3").length, 14);
+  assert.equal(all.filter((el) => el.tag === "h3").length, 13);
   assert.equal(
     all.some((el) => el.textContent.startsWith("Home could not refresh")),
     false,

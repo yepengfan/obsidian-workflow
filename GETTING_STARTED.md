@@ -155,7 +155,7 @@ pip install aiohttp
 | `WeRead/`, `Matter/`, `Instapaper Notes/` | 删除（除非你也用这些 app 并配置了同步） |
 
 保留的结构性文件（不要删）：
-- `Home.md`, `Work/Work Dashboard.md`, `Work/Weekly View.md`, `Work/Monthly View.md`
+- `Home.md`, `Work/Weekly View.md`, `Work/Monthly View.md`
 - `Templates/` 下的所有模板
 - `system/` 下的所有模块定义
 - `.claude/` 下的所有命令定义（skills）

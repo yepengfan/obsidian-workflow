@@ -5,12 +5,12 @@ type: utility
 status: active
 enabled: true
 created: 2026-03-29
-updated: 2026-11-22
+updated: 2026-12-27
 depends_on: []
 requires:
   plugins: [dataview, homepage]
 commands: []
-templates: [Templates/Home.md, Templates/Work Dashboard.md, Templates/Work Weekly View.md, Templates/Work Monthly View.md]
+templates: [Templates/Home.md, Templates/Work Weekly View.md, Templates/Work Monthly View.md]
 scripts: [scripts/dashboard/home/view.js, scripts/dashboard/home/view.css, scripts/dashboard/ui/view.js, scripts/dashboard/ui/view.css, scripts/dashboard/ui/view.test.cjs]
 hooks: []
 folders: []
@@ -27,7 +27,7 @@ Home 是精简仪表盘与功能入口。模块卡片展示图标、真实统计
 - `Home.md` 调用 `scripts/dashboard/home/view.js`，样式在同目录 `view.css`。
 - 日常：Practice Review、Task Board、Journal。
 - 学习：Learning、Books、Algorithm、System Design、Frontend。
-- 知识与工作：Zettelkasten、Articles、Essays、Work、Brownbag、Profile。
+- 知识与工作：Zettelkasten、Articles、Essays、Brownbag、Profile。
 - `scripts/dashboard/<module>/view.js` 承接完整内容。首页不渲染详细图表、任务编辑表单或整套书架。
 - Journal 完整仪表盘为 `Journal/Dashboard.md`，Profile 为 `Profile/Dashboard.md`，文章聚合为 `Library/Articles.md`。
 - 其他仪表盘沿用原有索引路径。任务源仍为私有 `Tasks/Board.md`，共享 UI 在 `scripts/dashboard/tasks/view.js`。

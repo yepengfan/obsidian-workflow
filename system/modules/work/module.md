@@ -5,14 +5,14 @@ type: work
 status: active
 enabled: true
 created: 2026-03-29
-updated: 2026-11-17
+updated: 2026-12-27
 depends_on: [dashboard]
 requires:
   cli: [claude]
   plugins: [dataview]
 commands: [daily, project, decision-log, meeting]
 templates: [Templates/Work Daily.md, Templates/Work Project.md]
-scripts: [scripts/dashboard/work/view.js]
+scripts: []
 hooks: []
 folders: [Work/]
 config_files:
@@ -38,7 +38,6 @@ Work/
 │   └── YYYY-MM-DD.md       # 每日工作笔记
 ├── Projects/
 │   └── <ProjectName>.md    # 项目页面（Dataview 任务汇总）
-├── Work Dashboard.md        # 工作仪表盘
 ├── Weekly View.md           # 周视图
 ├── Monthly View.md          # 月视图
 ├── Brownbag Sessions/       # → 见 brownbag 模块
@@ -74,12 +73,8 @@ Work/
 | 命令定义 | `.claude/skills/work-{daily,project,decision-log,meeting}/SKILL.md` |
 | 日记模板 | `Templates/Work Daily.md` |
 | 项目模板 | `Templates/Work Project.md` |
-| 仪表盘 | `Work/Work Dashboard.md` |
-| 仪表盘备份 | `Templates/Work Dashboard.md` |
+| 周视图备份 | `Templates/Work Weekly View.md` |
+| 月视图备份 | `Templates/Work Monthly View.md` |
 
 ---
 🏠 [[Home]] · 📊 [[system/registry|Registry]] · 🚀 [[GETTING_STARTED|Getting Started]]
-
-## Dashboard UI
-
-The module dashboard uses the shared Home shell in `scripts/dashboard/ui/`. See `scripts/dashboard/README.md` for navigation, controls, private-data boundaries, and validation.

@@ -204,18 +204,6 @@
 .home-dashboard .home-distribution i {
   display: block;
 }
-.home-dashboard .home-shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.home-dashboard .home-shortcuts span {
-  font-size: 11px;
-  border-radius: 5px;
-  padding: 4px 6px;
-  color: var(--text-muted);
-  background: var(--background-secondary);
-}
 .home-dashboard > footer {
   display: flex;
   flex-wrap: wrap;

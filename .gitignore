@@ -51,7 +51,6 @@
 /WeRead/
 /ibooks-highlights/
 /Work/*
-!/Work/Work Dashboard.md
 !/Work/Brownbag Sessions/
 /Work/Brownbag Sessions/*
 !/Work/Brownbag Sessions/Brownbag Sessions.md
@@ -59,9 +58,11 @@
 # Templates/Task Board.md stays in git.
 /Tasks/
 /Inbox/
-# Journal data is private; shared Guide and workflow tooling stay tracked.
-/Journal/Daily/
-/Journal/Review.md
+# Journal entries are private and may use any name or subfolder, so ignore
+# everything except the shared notes.
+/Journal/*
+!/Journal/Dashboard.md
+!/Journal/Guide.md
 /Zettelkasten/*
 !/Zettelkasten/Zettelkasten Index.md
 /Profile/*

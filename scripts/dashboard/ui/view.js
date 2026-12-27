@@ -18,7 +18,6 @@ const ICONS = {
     '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="2" width="18" height="20" rx="2"/><path d="M7 6h10M7 10h5M7 14h10M7 18h10"/></svg>',
   essays:
     '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 5 5L9 20l-6 1 1-6L16 3ZM13 6l5 5"/></svg>',
-  work: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M8 7V3h8v4M2 12c6 4 14 4 20 0M10 13h4v4h-4z"/></svg>',
   brownbag:
     '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v13H3zM12 16v6M7 22h10M7 12V9M12 12V6M17 12V8"/></svg>',
   profile:
@@ -63,7 +62,6 @@ const aliases = {
   Articles: "articles",
   Essays: "essays",
   Brownbag: "brownbag",
-  Work: "work",
   Profile: "profile",
   Journal: "journal",
   Zettelkasten: "zettel",

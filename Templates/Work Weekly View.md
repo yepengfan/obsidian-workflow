@@ -1,20 +1,23 @@
 ---
 tags: template
 for: Work/Weekly View
-updated: 2026-03-10
+updated: 2026-12-27
 ---
 
 %% Reference template for Work/Weekly View.md. Not used to create new notes — edit the live file directly. Update this file whenever the view structure changes, and bump the `updated:` frontmatter date. Append a new dated `> [!note]` entry to Design Decisions when making structural changes. %%
 
 ## Design Decisions
 
+> [!note] 2026-12-27 - Standalone view
+> - The work overview page was removed. This view stands on its own and its back link now points to Home.
+
 > [!note] 2026-03-10 — Initial structure
-> - **Why a separate file**: Weekly detail (full task lists) is too verbose for the main dashboard. Splitting into a dedicated file keeps the Work Dashboard lean (glance-only) while still providing drill-down access via `Open Weekly View →`.
+> - **Why a separate file**: Weekly detail (full task lists) is too verbose for Home, so it lives in its own page.
 > - **Section order**: Today → This Week Incomplete → This Week Completed. Rationale: what needs action now comes first; completed tasks are a separate review section below.
-> - **Today section**: Shows full `dv.taskList` (all tasks, not filtered). The intent is to open this view when you want to work, so seeing everything — including completed — gives full context. The dashboard's Today section only shows open tasks for quick scanning.
+> - **Today section**: Shows full `dv.taskList` (all tasks, not filtered). The intent is to open this view when you want to work, so seeing everything, including completed, gives full context.
 > - **Incomplete/Completed split**: Kept as separate sections (not grouped by day) so incomplete items are a single consolidated list — easier to prioritise across days without jumping between headings.
-> - **Back link**: `← [[Work Dashboard]]` at the top for quick return navigation.
-> - **Tag filter**: `p.file.tags.includes("#work-daily")` — see Work Dashboard decisions for rationale.
+> - **Back link**: `← [[Home]]` at the top for quick return navigation.
+> - **Tag filter**: `p.file.tags.includes("#work-daily")` instead of `p.tags`, which is unreliable in Dataview. `p.file.tags` is the canonical array populated from YAML frontmatter.
 
 ---
 

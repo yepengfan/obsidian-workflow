@@ -218,7 +218,6 @@ test("all collection dashboards execute in the isolated Dataview scope with expl
     "articles",
     "essays",
     "brownbag",
-    "work",
     "zettelkasten",
     "profile",
   ]) {
@@ -273,29 +272,6 @@ test("book understanding only counts done, keeps reading channels separate, and 
     false,
   );
 });
-test("Work excludes forwarded and cancelled tasks from open counts", async () => {
-  const note = page("2026-11-17", { date: "2026-11-17" });
-  note.file.tags = ["#work-daily"];
-  note.file.tasks = [
-    { text: "Open", status: " ", completed: false },
-    { text: "Forwarded", status: ">", completed: false },
-    { text: "Cancelled", status: "-", completed: false },
-    { text: "Done", status: "x", completed: true },
-  ];
-  const f = await fixture({ Work: [note] });
-  await f.run("scripts/dashboard/work");
-  const metrics = f.all().filter((n) => n.cls === "mdash-metric");
-  // The fixture also has a header-only dashboard; metrics belong to Work.
-  assert.equal(
-    metrics[1].children.find((n) => n.tag === "strong").textContent,
-    "1",
-  );
-  assert.equal(
-    metrics[2].children.find((n) => n.tag === "strong").textContent,
-    "1",
-  );
-});
-
 test("candidate actions preserve other metadata and reject a stale status", async () => {
   const note = page("Candidate", {
     status: "candidate",
