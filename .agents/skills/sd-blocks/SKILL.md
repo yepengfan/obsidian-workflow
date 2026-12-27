@@ -48,10 +48,10 @@ Triage only a block whose `item` is null: one with any item, active or archived,
    - Make every visual and its question complete:
      - The original state is labelled and stays visible beside the current state, such as the account balances before the transaction.
      - For a process over time, every actor and every command they send is listed from the first step, in time order, with the current one highlighted and later ones marked as not run yet.
-     - Only the one thing being asked about is hidden, shown as `?`. Never leave out anything else to avoid giving away the answer: say what is hidden instead.
+     - Only the one thing being asked about is hidden, shown as `?`, plus any rule that gives it away, as described in the check below. Never leave out anything else to avoid giving away the answer: say what is hidden instead.
      - The question names the exact command or moment it asks about, not "what happens next".
    - Before sending a visual with a question, test it as a learner who sees only the drawing:
-     1. List every fact needed to reach the answer. If the answer follows directly from the rule being taught, keep that rule out of the drawing and the text until the reveal, and tell the learner it is hidden.
+     1. List every fact needed to reach the answer, except a rule being taught that gives the answer directly: keep that rule out of the drawing and the text until the reveal, and tell the learner it is hidden.
      2. Point to where each fact appears in the drawing. If one is missing, or is only in the text, add it to the drawing.
      3. Read the question again. If it can be understood in two ways, or asks two things, rewrite it.
 
