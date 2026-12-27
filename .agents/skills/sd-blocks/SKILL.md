@@ -43,8 +43,20 @@ Triage only a block whose `item` is null: one with any item, active or archived,
 2. Teach the points one at a time, with a visual first and only a sentence or two of text around it. Code from the article does not count towards that limit. Cover each point's mechanism and its main tradeoff. Aim for about 20 minutes.
    - Ask what the learner already knows.
    - Show the mechanism with the best visual this client can render: a step-through animation for a process over time, a diagram for structure, a side-by-side for a tradeoff. The learner controls the steps. If the client cannot render interactive visuals, show a short sequence of diagrams instead.
-   - When the article explains the point with code, a query or a command, show that code in the visual and highlight the line that runs at each step. Use the article's code, trimmed to the lines that matter. Do not refer to code the learner has not been shown.
-   - Before the key step, ask the learner to predict what happens, then reveal it.
+   - When the article explains the point with code, a query or a command, show that code in the visual and highlight the line that runs at each step. Use the article's code, trimmed only of lines that affect neither the result nor any question. Do not refer to code the learner has not been shown.
+   - Before the key step, ask the learner to predict what happens, then reveal it. Put the question in the same visual, beside the drawing it is about, and label any choices A, B, C. When the client lets a visual send a message to the chat, have it send the learner's answer; otherwise ask the learner to reply in the chat.
+   - Make every visual and its question complete:
+     - The original state is labelled and stays visible beside the current state, such as the account balances before the transaction.
+     - For a process over time, every actor and every command they send is listed from the first step, in time order, with the current one highlighted and later ones marked as not run yet.
+     - Only the one thing being asked about is hidden, shown as `?`, plus any rule that gives it away, as described in the check below. Never leave out anything else to avoid giving away the answer: say what is hidden instead.
+     - The question names the exact command or moment it asks about, not "what happens next".
+   - Before sending a visual with a question, test it as a learner who sees only the drawing:
+     1. List every fact needed to reach the answer, except a rule being taught that gives the answer directly: keep that rule out of the drawing and the text until the reveal, and tell the learner it is hidden.
+     2. Point to where each fact appears in the drawing. If one is missing, or is only in the text, add it to the drawing.
+     3. Read the question again. If it can be understood in two ways, or asks two things, rewrite it.
+
+     Do not send it until all three pass.
+   - When the learner says a visual is unclear or incomplete, redraw the whole step with its question.
    - Ask them to restate the point in their own words.
 
    Do not teach a point with text alone.
