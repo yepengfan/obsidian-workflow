@@ -105,9 +105,9 @@ Do not send a visual until every check that applies to it passes.
 4. When the drawing is done, ask one or two follow-up questions about the examined points the drawing left open. Neutral probes, such as what happens when a component fails or the load grows tenfold, are not help. Naming the technique, correcting the approach or giving the answer is.
 5. Debrief. For each examined point, give a result of `mastered`, `partial` or `weak` with its evidence from the canvas or the answers. Then explain what was missed, with the article as reference.
 6. Show the best solution for this scenario, after the results. It never changes a result.
-   - Give the solution first, with a drawing or code. Then say where the learner's differs, why the best one is better for these requirements, and when the learner's would be the better choice. Do not restate the learner's solution, which is on the canvas, or the gaps already explained in step 5.
+   - Give the solution first, always with a drawing or code, in a primer's drawing check too. Write it as text that a Markdown note can keep, such as a flow in a code block; a chat visual cannot be saved. Then say where the learner's differs, why the best one is better for these requirements, and when the learner's would be the better choice. Do not restate the learner's solution, which is on the canvas, or the gaps already explained in step 5.
    - Take it from the block's article, or from another block's article when that fits better, and name the source. Say which parts are your own judgment because no article covers them.
-   - If the learner's solution is already the best, say so. Do not invent an improvement.
+   - If the learner's solution is already the best, saying so is enough. Do not invent an improvement.
    - Cover only points assessed in this attempt.
 
 ## Judge the attempt
@@ -122,7 +122,7 @@ Do not decide pass or fail yourself; the server computes it. Show each judgment 
 
 ## Save
 
-1. Ask for the learner's own short reflection, then preview the canvas save and the review record together and wait for explicit confirmation.
+1. Ask for the learner's own short reflection, then preview the canvas save and the review record together and wait for explicit confirmation. The preview shows `observations` in full. Under **Best solution** it has the same text as the debrief, not a summary: the drawing or code, the difference, when the learner's is the better choice, and the sources.
 2. Save the canvas with `practice_save_canvas` at the template's path, using a null revision.
-3. Call `practice_finish_round`. Put `id: sdb-<block>`, `domain: sd-blocks`, the block's title and the prompt `Review the <title> building block in a fresh scenario.` in `topic`. Put the attempt ID, the actual local completion date, the reflection, `criteria`, `points` (one `{id, result, evidence}` per examined point) and the scenario as `submission` in `attempt`. Add `placement: true` only for a triage review of a familiar block, whose `item` was null, so it is always the item's first attempt. Add the best solution and the difference to `observations`, under **Best solution**.
+3. Call `practice_finish_round`. Put `id: sdb-<block>`, `domain: sd-blocks`, the block's title and the prompt `Review the <title> building block in a fresh scenario.` in `topic`. Put the attempt ID, the actual local completion date, the reflection, `criteria`, `points` (one `{id, result, evidence}` per examined point) and the scenario as `submission` in `attempt`. Add `placement: true` only for a triage review of a familiar block, whose `item` was null, so it is always the item's first attempt. Save `observations` exactly as previewed.
 4. Report the returned stage and next review date. A passed placement starts at the stage that waits `placement_intervals["sd-blocks"]` days. Continue with the next due review, or offer the next block to triage.
