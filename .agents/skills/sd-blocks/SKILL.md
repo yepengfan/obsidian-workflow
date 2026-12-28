@@ -87,7 +87,7 @@ For example, "Split all keys" against "Split hot keys only":
 Check every primer visual:
 
 - Could someone who has never seen this topic say what every shape and term means? If not, fix it first.
-- Can the learner see why one design is better, and what it costs, without guessing?
+- When the visual compares designs, can the learner see why one design is better, and what it costs, without guessing? In a visual with a question, this does not cover the answer hidden behind `?`.
 
 Then test a visual with a question as a learner who sees only the drawing:
 
