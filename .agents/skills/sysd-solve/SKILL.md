@@ -284,11 +284,11 @@ Before any debrief, reference comparison or preflight disclosure, privately chec
 4. Name each deep dive asked this round with its result and evidence. Then give the coverage as a count only, such as "3 of 7 covered", counting every deep dive asked in this or an earlier recorded round. Do not name or describe a deep dive not asked this round, in the debrief or any saved note, with one exception: when something the learner drew or said there fails an agreed requirement, explain the problem and the best approach like any other gap. Leaving a topic out is not such a problem. The exception gives that deep dive no result, and a later round still asks it. Block names from the **Pre-problem check** may still be shown. Skip this step in the fallback.
 5. Summarize strengths, evidenced gaps, objectives left unassessed and future learning. Record the stopping reason.
 6. Show the best solution for this problem, after the results. It never changes a result.
-   - Give the solution first, with a drawing or code. Then say where the learner's differs, why the best one is better for the agreed requirements, and when the learner's would be the better choice. Do not restate the learner's design, which is on the canvas, or the gaps already explained in steps 3 and 5.
+   - Give the solution first, always with a drawing or code. Write it as text that a Markdown note can keep, such as a flow in a code block; a chat visual cannot be saved. Then say where the learner's differs, why the best one is better for the agreed requirements, and when the learner's would be the better choice. Do not restate the learner's design, which is on the canvas, or the gaps already explained in steps 3 and 5.
    - Take it from the problem's breakdown and the related notes, and name the source. Say which parts are your own judgment because no note covers them.
-   - If the learner's design is already the best, say so. Do not invent an improvement.
+   - If the learner's design is already the best, saying so is enough. Do not invent an improvement.
    - Cover what was assessed this round, plus any problem that the exception in step 4 allows. For the other deep dives, say only that some are not examined yet, without naming them.
-   - Then offer Phase 3 and follow its reflection and save-confirmation rules. Save the best solution and the difference in `observations`, under **Best solution**, and include them in the save preview.
+   - Then offer Phase 3 and follow its reflection and save-confirmation rules. The save preview and `observations` have the same text as the debrief under **Best solution**, not a summary: the drawing or code, the difference, when the learner's is the better choice, and the sources.
 
 ## Phase 3 - Save learning evidence
 
