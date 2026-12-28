@@ -39,29 +39,63 @@ Triage only a block whose `item` is null: one with any item, active or archived,
 
 ## Primer
 
-1. Read the block's article (`note`) with `practice_read_note`, or with `read_note` chunks when it is too large. Take the points from the block's entry in `practice`; call `practice_review` once the item exists.
-2. Teach the points one at a time, with a visual first and only a sentence or two of text around it. Code from the article does not count towards that limit. Cover each point's mechanism and its main tradeoff. Aim for about 20 minutes.
-   - Ask what the learner already knows.
-   - Show the mechanism with the best visual this client can render: a step-through animation for a process over time, a diagram for structure, a side-by-side for a tradeoff. The learner controls the steps. If the client cannot render interactive visuals, show a short sequence of diagrams instead.
-   - When the article explains the point with code, a query or a command, show that code in the visual and highlight the line that runs at each step. Use the article's code, trimmed only of lines that affect neither the result nor any question. Do not refer to code the learner has not been shown.
-   - Before the key step, ask the learner to predict what happens, then reveal it. Put the question in the same visual, beside the drawing it is about, and label any choices A, B, C. When the client lets a visual send a message to the chat, have it send the learner's answer; otherwise ask the learner to reply in the chat.
-   - Make every visual and its question complete:
-     - The original state is labelled and stays visible beside the current state, such as the account balances before the transaction.
-     - For a process over time, every actor and every command they send is listed from the first step, in time order, with the current one highlighted and later ones marked as not run yet.
-     - Only the one thing being asked about is hidden, shown as `?`, plus any rule that gives it away, as described in the check below. Never leave out anything else to avoid giving away the answer: say what is hidden instead.
-     - The question names the exact command or moment it asks about, not "what happens next".
-   - Before sending a visual with a question, test it as a learner who sees only the drawing:
-     1. List every fact needed to reach the answer, except a rule being taught that gives the answer directly: keep that rule out of the drawing and the text until the reveal, and tell the learner it is hidden.
-     2. Point to where each fact appears in the drawing. If one is missing, or is only in the text, add it to the drawing.
-     3. Read the question again. If it can be understood in two ways, or asks two things, rewrite it.
+A primer teaches a block the learner has never studied. Teach first, demonstrate in full, and only then ask.
 
-     Do not send it until all three pass.
-   - When the learner says a visual is unclear or incomplete, redraw the whole step with its question.
-   - Ask them to restate the point in their own words.
+1. Read the block's article (`note`) with `practice_read_note`, or with `read_note` chunks when it is too large. Take the points from the block's entry in `practice`; call `practice_review` once the item exists. Before starting, ask what the learner already knows.
+2. Teach the points one at a time, each in this order:
+   1. **Explain first.** State the problem, the mechanism and its main tradeoff in plain words, before any visual that has a question.
+   2. **Say what the drawing means.** Name what each shape and term stands for, such as "each box is a location on disk; the head is where it writes". Do the same for each name in the code and for what each live number counts.
+   3. **Demonstrate.** Play one full example with nothing hidden and no question, following **Demonstration visual**. After it, add a short "what to watch" table and the takeaway.
+   4. **Ask.** Only now ask a question, on new values, following **Question visual**. Ask about the mechanism or the tradeoff, not about counting steps.
+   5. **Restate.** Ask the learner to explain the point in their own words.
 
-   Do not teach a point with text alone.
+   The explanation and the meaning of the drawing are a short passage before the visual. Beside a visual, keep the text to a sentence or two. Do not teach a point with text alone.
+
+   Aim for about 20 minutes. At 20 minutes, finish the current point, then ask whether to continue now or learn the rest next time. Never shorten a point to save time. If the learner stops before the drawing check, save nothing, and list the points taught and the points still to teach. The block keeps `item: null`, so next time the learner names it and says which points they have covered, and the primer teaches the rest before the drawing check.
 3. End with a short drawing check on two of the points, following **Review** steps 2 to 6. Use a new scenario and do not show the teaching visuals again.
 4. Judge and save as in **Judge the attempt** and **Save**. The guidance given fails `no_substantive_help`, so the item starts at stage 0 and is reviewed the next day.
+
+### Demonstration visual
+
+- Use an animation when something moves or changes over time, with play, pause and replay. Use a diagram for structure. When the client cannot render an animation, show a sequence of diagrams with the same content.
+- Label shapes with real names from the system ("Post A", "Writer", "A-0"), not abstract ones ("slot 1", "store 1").
+- To compare two designs, run the same input through both, in the same layout, with a button to switch.
+- Include a normal case and a special case side by side.
+- Show the matching code under the drawing and highlight the line that runs. Use the article's code, query or command, trimmed only of lines that affect neither the result nor any question. When the article has none for the point, write a few lines of pseudocode and label them as not from the article. A purely structural point with no code to match shows none. Never refer to code the learner has not been shown.
+- Show the cost as live numbers, such as keys stored and keys checked per read.
+
+For example, "Split all keys" against "Split hot keys only":
+
+- Two posts send likes: Post A stays quiet, and Post B goes viral after 4 seconds.
+- Each like is a dot that moves from the post, through the writer, to a sub-key.
+- In "split all", both posts spread over 3 sub-keys. In "split hot only", Post A stays on A-0, and Post B spreads only after it becomes hot.
+- The code highlights the `is_hot` branch that the latest like took.
+- At the end, the sub-keys are added up to show the total.
+- No question is asked and nothing is hidden during the animation.
+
+### Question visual
+
+- Put the question beside the drawing it is about, with its choices labelled A, B, C. When the client lets a visual send a message to the chat, have it send the learner's answer; otherwise ask the learner to reply in the chat.
+- Label the original state and keep it visible beside the current state, such as the account balances before the transaction.
+- For a process over time, list every actor and every command they send from the first step, in time order, with the current one highlighted and later ones marked as not run yet.
+- Hide only the answer, shown as `?`.
+- Name the exact command or moment the question asks about, not "what happens next".
+- When the learner says a visual is unclear or incomplete, redraw the whole step with its question.
+
+### Check before sending
+
+Check every primer visual:
+
+- Could someone who has never seen this topic say what every shape and term means? If not, fix it first.
+- Can the learner see why one design is better, and what it costs, without guessing?
+
+Then test a visual with a question as a learner who sees only the drawing:
+
+1. List every fact needed to reach the answer.
+2. Point to where each fact appears in the drawing. If one is missing, or is only in the text, add it to the drawing.
+3. Read the question again. If it can be understood in two ways, or asks two things, rewrite it.
+
+Do not send a visual until every check that applies to it passes.
 
 ## Review
 
