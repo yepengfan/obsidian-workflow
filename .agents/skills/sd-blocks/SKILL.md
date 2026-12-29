@@ -32,10 +32,12 @@ Every attempt has one UUIDv4 attempt ID, kept through retries and saves.
 
 ## Triage
 
-Triage only a block whose `item` is null: one with any item, active or archived, already has attempts and is never placed. Name the block, without listing its points, and ask how well the learner knows it: not at all, vaguely, or well.
+Triage only a block whose `item` is null: one with any item, active or archived, already has attempts and is never placed. Name the block, without listing its points, and ask one question with two choices, such as `How do you want to start <title>?` Say in one line what each choice does, with the numbers `practice` returned:
 
-- **Not at all** or **vaguely**: run a **Primer**.
-- **Well**: run a **Review** as a placement.
+- **Teach me first**: a primer, taught point by point, then a short drawing check. Run a **Primer**.
+- **Test me now**: a placement review, one scenario on a fresh canvas within `time_limits["sd-blocks"]` minutes; a pass sets the next review `placement_intervals["sd-blocks"]` days out. Run a **Review** as a placement.
+
+When the learner answers in their own words, map the answer to one of the two. When it is unclear which they mean, such as "a bit", suggest **Teach me first** and let them confirm.
 
 ## Primer
 
@@ -124,5 +126,5 @@ Do not decide pass or fail yourself; the server computes it. Show each judgment 
 
 1. Ask for the learner's own short reflection, then preview the canvas save and the review record together and wait for explicit confirmation. The preview shows `observations` in full. Under **Best solution** it has the same text as the debrief, not a summary: the drawing or code, the difference, when the learner's is the better choice, and the sources.
 2. Save the canvas with `practice_save_canvas` at the template's path, using a null revision.
-3. Call `practice_finish_round`. Put `id: sdb-<block>`, `domain: sd-blocks`, the block's title and the prompt `Review the <title> building block in a fresh scenario.` in `topic`. Put the attempt ID, the actual local completion date, the reflection, `criteria`, `points` (one `{id, result, evidence}` per examined point) and the scenario as `submission` in `attempt`. Add `placement: true` only for a triage review of a familiar block, whose `item` was null, so it is always the item's first attempt. Save `observations` exactly as previewed.
+3. Call `practice_finish_round`. Put `id: sdb-<block>`, `domain: sd-blocks`, the block's title and the prompt `Review the <title> building block in a fresh scenario.` in `topic`. Put the attempt ID, the actual local completion date, the reflection, `criteria`, `points` (one `{id, result, evidence}` per examined point) and the scenario as `submission` in `attempt`. Add `placement: true` only for a **Test me now** review from triage, of a block whose `item` was null, so it is always the item's first attempt. Save `observations` exactly as previewed.
 4. Report the returned stage and next review date. A passed placement starts at the stage that waits `placement_intervals["sd-blocks"]` days. Continue with the next due review, or offer the next block to triage.
