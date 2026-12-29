@@ -46,12 +46,12 @@ A primer teaches a block the learner has never studied. Teach first, demonstrate
 1. Read the block's article (`note`) with `practice_read_note`, or with `read_note` chunks when it is too large. Take the points from the block's entry in `practice`; call `practice_review` once the item exists. Before starting, ask what the learner already knows.
 2. Teach the points one at a time, each in this order:
    1. **Explain first.** State the problem, the mechanism and its main tradeoff in plain words, before any visual that has a question.
-   2. **Say what the drawing means.** Name what each shape and term stands for, such as "each box is a location on disk; the head is where it writes". Do the same for each name in the code and for what each live number counts.
+   2. **Say what the drawing means.** Name what each shape and term stands for, such as "each box is a location on disk; the head is where it writes". Do the same for each name in the code and for what each live number counts. Define every name before it is used: what the table or component is, what each attribute holds, and what role each one plays in each design, such as "partition key = chat_id, sort key = message_id".
    3. **Demonstrate.** Play one full example with nothing hidden and no question, following **Demonstration visual**. After it, add a short "what to watch" table and the takeaway.
    4. **Ask.** Only now ask a question, on new values, following **Question visual**. Ask about the mechanism or the tradeoff, not about counting steps.
    5. **Restate.** Ask the learner to explain the point in their own words.
 
-   The explanation and the meaning of the drawing are a short passage before the visual. Beside a visual, keep the text to a sentence or two. Do not teach a point with text alone.
+   The explanation is a short passage before the visual. The definitions go inside the visual, above the drawing, as short labels. Beside a visual, keep other text to a sentence or two. Do not teach a point with text alone.
 
    Aim for about 20 minutes. At 20 minutes, finish the current point, then ask whether to continue now or learn the rest next time. Never shorten a point to save time. If the learner stops before the drawing check, save nothing, and list the points taught and the points still to teach. The block keeps `item: null`, so next time the learner names it and says which points they have covered, and the primer teaches the rest before the drawing check.
 3. End with a short drawing check on two of the points, following **Review** steps 2 to 6. Use a new scenario and do not show the teaching visuals again.
@@ -65,6 +65,11 @@ A primer teaches a block the learner has never studied. Teach first, demonstrate
 - Include a normal case and a special case side by side.
 - Show the matching code under the drawing and highlight the line that runs. Use the article's code, query or command, trimmed only of lines that affect neither the result nor any question. When the article has none for the point, write a few lines of pseudocode and label them as not from the article. A purely structural point with no code to match shows none. Never refer to code the learner has not been shown.
 - Show the cost as live numbers, such as keys stored and keys checked per read.
+- Above the drawing, show in this order: the data and what each attribute means, what each mechanism term does, the request to be answered, and the designs with their role assignments written out.
+- Name a design by its roles, never by bare attribute names such as "chat_id + message_id".
+- Repeat the role on each item while it moves, with one color per role.
+- Leave out any attribute the point does not need.
+- Do not start until the learner presses Play. Selecting another design resets the drawing and waits for Play.
 
 For example, "Split all keys" against "Split hot keys only":
 
@@ -89,7 +94,10 @@ For example, "Split all keys" against "Split hot keys only":
 Check every primer visual:
 
 - Could someone who has never seen this topic say what every shape and term means? If not, fix it first.
-- When the visual compares designs, can the learner see why one design is better, and what it costs, without guessing? In a visual with a question, this does not cover the answer hidden behind `?`.
+- When the visual compares designs, can the learner see why one design is better, and what it costs, without guessing?
+- Is every name defined in the visual, with its role in each design, before anything moves or any question is asked? If not, fix it first.
+
+In a visual with a question, these checks do not cover the answer hidden behind `?`.
 
 Then test a visual with a question as a learner who sees only the drawing:
 
