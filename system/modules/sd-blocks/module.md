@@ -58,7 +58,7 @@ cards: [[Patterns/Key Generation]], [[Patterns/Presigned URL]]
 | ticketmaster | [[Question Breakdowns/Ticketmaster]] | dealing-with-contention, redis | elasticsearch |
 ```
 
-- A block heading is its stable id. `note` links its article, relative to `Learning/Practice/System-Design/`. `cards` is optional. Each block lists 4 to 8 points as `- <id>: <text>`, with ids unique within the block.
+- A block heading is its stable id. `note` links its article, relative to `Learning/Practice/System-Design/`. `cards` is optional. Each block lists 4 to 20 points as `- <id>: <text>`, with ids unique within the block. One point is one decision or one mechanism that can be explained in five minutes. The number of points follows from the article, not from a target count.
 - Each problem row names its breakdown note, the blocks it cannot be designed without (`core`, at least one) and others it uses (`uses`, may be empty). A block is in one column at most.
 - Text before the first block heading is free. Any other line inside a section is an error.
 
