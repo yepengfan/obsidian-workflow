@@ -254,6 +254,31 @@ Output: `{BookTitle}/notes/{chapter-slug}.md` under `## Sources` / `## Research`
 
 ---
 
+## Saving a chapter from an AI reading chat
+
+The `reading_chapter_write` MCP tool saves one chapter into the same `understanding.md`
+and marks the saved parts done in `meta.md`. Use it when the reader has discussed a chapter in a chat
+that has the vault's MCP tools but not the local files. In a local session, use the
+capture loop above.
+
+- **Before the chat**: the book must already be set up with `/book-init`.
+- **Source of the map**: the chat cannot read the full-text cache, so the map comes from
+  the conversation and the capture-layer highlights. The quick verify is limited to the
+  same sources. A local session treats the saved map as done and does not rebuild it
+  unless the reader asks.
+- **Confirm before saving**: show the reader the exact map, core concepts and
+  understanding that will be written, and save only after they agree.
+- **The red line still holds**: the AI writes the map and core concepts. The understanding
+  is only the reader's own words, verbatim, and understanding already saved is never
+  changed. If the tool refuses the text, ask the reader how to change it.
+- **What the tool does**: it creates a missing `understanding.md` on the first save and
+  inserts a new chapter in chapter order. A new map replaces that chapter's old one. Text
+  added later goes at the end of `### 我的理解` under its own date; the `> 📥` seed and any
+  placeholder stay. The same words are not stored twice in one chapter, so repeating a
+  save is safe. It adds no seed: highlights and `💭` notes go to `Reading-Notes/`.
+
+---
+
 ## Progress-driven pre-fill (batch)
 
 The map (input end) is pre-filled **in batch, up to the reading frontier**, so
@@ -275,7 +300,7 @@ asks "补一下地图 / 预填". Automatic, but bounded (see below) — never a 
 **Action** — for each read chapter whose `progress.chNN.map` is not `done`:
 1. Generate the map (思维导图 + 核心概念) from the full-text cache + that chapter's
    highlights, marking highlighted bullets with `📌`.
-2. Append its `## Ch{N}. {title}` block to `understanding.md`: map block filled; the
+2. Insert its `## Ch{N}. {title}` block into `understanding.md` in chapter order: map block filled; the
    `### 我的理解` block pre-seeded with the reader's `💭` annotations for that chapter
    (verbatim, under `> 📥`), else left as an empty placeholder.
    **Heading convention**: strip the leading `N. ` from the chapter skeleton title
@@ -299,7 +324,7 @@ skipped for a chapter that's already pre-filled — go straight to prompting for
 
 ## understanding.md record format
 
-Per chapter, appended by date. AI writes the map block; the human's block is
+One block per chapter, in chapter order. AI writes the map block; the human's block is
 transcribed **verbatim**.
 
 ```markdown
@@ -316,7 +341,7 @@ transcribed **verbatim**.
   - ...
 
 **核心概念**
-- {概念}：{一句话大白话解释}
+- **{概念}**：{一句话大白话解释}
 - ...
 
 ### 我的理解（你的话，原文）
@@ -330,8 +355,9 @@ transcribed **verbatim**.
 The `📥 seed` block is pre-filled from the reader's `💭` annotations for that chapter
 (verbatim). If the chapter has no annotations, the seed block is omitted and `### 我的理解`
 is just an empty placeholder. The reader's freshly-written understanding goes below the
-seed. If the human revisits a chapter later and their understanding changes, append a new
-dated block under the same heading rather than overwriting — this is a running record.
+seed. The date under the chapter heading covers what was saved with it. If the human adds to
+the chapter later, put a date line and the new text at the end of the same `### 我的理解`
+block, with no new heading, rather than overwriting - this is a running record.
 
 **Does NOT**: generate flashcards, extract zettel, or write the human's understanding.
 
