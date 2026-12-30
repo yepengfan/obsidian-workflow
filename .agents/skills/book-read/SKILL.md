@@ -49,7 +49,7 @@ Read the chosen book's `MOC.md` (chapter list) and `meta.md`'s `progress:` track
 "Session-start check" — **build if missing** (no confirmation needed); **if stale**
 (source hash changed), ask before rebuilding and skip pre-fill until confirmed.
 Then detect read chapters (WeRead or Reading Notes sections with ≥1 highlight) and for any read chapter
-without a map yet, generate + append its map to `understanding.md` and set
+without a map yet, generate its map, insert it into `understanding.md` in chapter order, and set
 `progress.chNN.map = done`. Skip silently for iBooks-only / PDF / no-cache books
 (note why). Then build the table from the now-current tracker.
 
