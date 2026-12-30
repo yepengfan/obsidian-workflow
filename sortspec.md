@@ -16,6 +16,7 @@ sorting-spec: |
   Note
   WeRead
   ibooks-highlights
+  Claude-Reader
   Attachments
   Archive
   docs
