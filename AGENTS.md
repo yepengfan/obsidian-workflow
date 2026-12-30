@@ -35,6 +35,7 @@ This is Ted's personal Obsidian vault for knowledge management, reading notes, w
 - **Templates/** - Note templates for all major workflows (Work Daily, Work Project, Learning Plan, Learning Week, Brownbag Session, Task Board, Zettel, Inbox, Home backup, Work Weekly/Monthly backups).
 - **system/** — Module registry and control center. Each vault feature is a "module" with a standardized manifest in `system/modules/`. The `system/registry.md` is a Dataview-powered dashboard showing all modules, their status, commands, dependencies, and configuration locations. **When adding a new feature, create a module file first** — see `system/README.md` for the workflow.
 - **WeRead/** — Book highlights synced from WeRead (微信读书). **DO NOT MODIFY / DO NOT MOVE** — this folder is auto-synced by plugin, folder path is fixed.
+- **Reading-Notes/** - Book highlights and notes saved by an AI reading chat through the `reading_notes_write` MCP tool, one file per book. **DO NOT MODIFY / DO NOT MOVE** - the tool overwrites each file, folder path is fixed.
 - **Work/** — Work documentation, organized by year and project
   - `archive/` — Past years and completed projects
   - `2026/` — Current year daily notes (`YYYY-MM-DD.md`)
@@ -184,7 +185,7 @@ Each module declares external dependencies via the `requires` frontmatter field:
 
 ## Rules
 
-1. **NEVER modify or move `WeRead/`, `Matter/`, `Instapaper Notes/`** — these are plugin-synced folders with fixed paths
+1. **NEVER modify or move `WeRead/`, `Reading-Notes/`, `Matter/`, `Instapaper Notes/`** - these are plugin-synced or tool-written folders with fixed paths
 2. Preserve existing frontmatter when editing notes
 3. When adding wikilinks, only link to notes that exist or that you are creating
 4. Keep the vault organized — use existing folders before creating new ones

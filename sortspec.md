@@ -16,6 +16,7 @@ sorting-spec: |
   Note
   WeRead
   ibooks-highlights
+  Reading-Notes
   Attachments
   Archive
   docs
