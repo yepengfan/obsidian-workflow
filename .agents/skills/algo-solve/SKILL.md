@@ -89,7 +89,7 @@ Complete pseudocode requires an explicit request or acceptance of an offer. Duri
 
 ## Review code and diagnose errors
 
-When inviting implementation, ask for the code, the actual time and the judge's verdict together. When code is provided, review correctness, relevant edge cases, complexity, and Python style using the module's pitfalls and verification rules. For a bug, identify the specific line, reproduce the failure with a concrete input when possible, and explain a targeted correction; do not rewrite the solution. A bug does not end the attempt: do not send the closing message until the solution passes review or the learner stops.
+When inviting implementation, ask for the code, the actual time and the online judge's verdict, if there is one, together. When code is provided, review correctness, relevant edge cases, complexity, and Python style using the module's pitfalls and verification rules. For a bug, identify the specific line, reproduce the failure with a concrete input when possible, and explain a targeted correction; do not rewrite the solution. A bug does not end the attempt: do not send the closing message until the solution passes review or the learner stops.
 
 Once the solution is correct, prepare the best solution for the closing message. When the learner's has worse time or space complexity than an optimal approach, that approach is the best solution. When it is already optimal, assess whether an equally efficient, clearer implementation exists:
 
@@ -117,10 +117,10 @@ Prepare everything that will be saved, then send the **Closing message** in `Lea
 - **Results**: instead of the table, one line with the recognition result, the tests, and the time and space complexity.
 - **Best solution**: the solution prepared in **Review code and diagnose errors**, with its code.
 - **To save**: the pattern card and the daily log when the solution passed review, and the practice review record. One click confirms the classification and all of them. When the learner stopped without a correct solution, save only the review record.
-- **Verdict**: when the attempt is otherwise ready to pass and its item is not archived, call `practice_confirm_verdict` before sending the message, with the full proposed record as `preview`, and again after any change. Set `accepted_reported` only when the learner reported Accepted for this exact submission. The learner sees only the closing message. When writes are disabled the tool does not exist; do not call it.
+- **Verdict**: when the attempt is otherwise ready to pass and its item is not archived, call `practice_confirm_verdict` before sending the message, with the full proposed record as `preview`, and again after any change. For a source without an online judge, skip this call. Set `accepted_reported` only when the learner reported Accepted for this exact submission. The learner sees only the closing message. When writes are disabled the tool does not exist; do not call it.
 - **Not accepted**: ask for the failing case and return to **Review code and diagnose errors** with the same attempt ID.
 
-When the verdict is not reported but another criterion already failed, Accepted cannot change the result: use `❌ FAIL` with the ordinary save button, and judge `tests_pass` not met because the verdict was not reported.
+For a source without an online judge there is no verdict to report: judge `tests_pass` from the examples, as the content file says, and use the ordinary headings and save button. For one with a judge, when the verdict is not reported but another criterion already failed, Accepted cannot change the result: use `❌ FAIL` with the ordinary save button, and judge `tests_pass` not met because the verdict was not reported.
 
 To classify the solution before sending the message:
 

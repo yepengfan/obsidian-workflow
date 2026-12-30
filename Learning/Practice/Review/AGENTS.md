@@ -108,7 +108,7 @@ Use the first row that applies:
 | --- | --- | --- |
 | SD Blocks, a selected point not assessed | `⏸ NOT GRADED` | Do not show it |
 | Finished SD Blocks primer | `📘 LEARNED` | Show it |
-| Algorithm, every other criterion met, judge's verdict not reported | `⏳ PASS once Accepted` | Show it after the save succeeds, before the next item |
+| Algorithm with an online judge, every other criterion met, verdict not reported | `⏳ PASS once Accepted` | Show it after the save succeeds, before the next item |
 | A criterion not met | `❌ FAIL` | See the next section |
 | Every criterion met | `✅ PASS` | Show it |
 
@@ -153,7 +153,7 @@ At most four, the limit of a native choice tool. Without one, accept a short tex
 ### What is saved
 
 - The saved record stays complete: attempt ID, paths, scenario or submission, evidence for every point and criterion, and sources. Do not show these in the message, but show them, or any file's full text, when the learner asks.
-- `observations` holds **Fix next time** as shown, plus the best solution in full with its sources when it was shown before saving. When it was not, save the note `Best solution not viewed` instead.
+- `observations` holds **Fix next time** as shown, plus the best solution in full with its sources when it was shown before saving. When it was held back and not opened, save the note `Best solution not viewed` instead. Under `⏳ PASS once Accepted`, save the note `Best solution shown after saving`.
 - After saving, report the server's result, the next review date or archiving, and for System Design the SD Blocks reviews that `block_signals` moved. For a primer, report only `📘 LEARNED`, that it is saved, and the next review date.
 - After a failed or partial save, stay on this attempt, report what was and was not saved, and retry only the missing write with the original attempt ID and date.
 
