@@ -29,15 +29,15 @@ Use English for coaching, learner explanations and reflections, and newly author
 1. Receive a problem, such as "Design YouTube", and guide requirements analysis without directly giving the architecture.
 2. Follow the six-step Delivery Framework: Requirements → Core Entities → API → Data Flow → High-Level Design → Deep Dives.
 3. Generate a Mermaid architecture diagram at Step 5 and iterate with the learner.
-4. Before the results, give the complete design only when explicitly requested, for example "show me the design" or "I give up".
+4. During the attempt, give the complete design only when explicitly requested, for example "show me the design" or "I give up".
 5. Review the learner's design for soundness, tradeoffs, and possible improvements.
-6. After review passes, save pattern cards with architecture diagrams and write the Log according to the skill's confirmation rules.
+6. Send one closing message. After the learner confirms it, save the pattern cards with architecture diagrams, the Log and the review record.
 
 ## Reviewing a design against Hello Interview
 
 During private pre-interview discovery, open the matching breakdown in `Learning/Practice/System-Design/Question Breakdowns/`. Use the folder's `00_index.md` to resolve names such as URL Shortener to Bitly. In MCP clients, list that folder, follow pagination to find the indexed filename, then use `read_note` and its returned cursor to reach the relevant sections. Treat the article as reference material. If the topic has no clear match or the note cannot be read, review against the agreed requirements and say that the breakdown was unavailable.
 
-During new practice, compare the learner's attempt with the relevant section and offer one question or hint about a material gap; that hint is substantive help. During a review, keep the objectives private and share the comparison in the debrief. Assess functional paths during High-Level Design and the selected deep dives during Deep Dives. Credit alternative designs that meet those targets. In the debrief, cite the question note and section used, and explain what the learner's own design demonstrates. The article's own deep dives are covered over several rounds: sysd-solve **Step 6** owns which ones a round asks and what the debrief may say about the rest. Other topics in the article do not extend the interview.
+During new practice, compare the learner's attempt with the relevant section and offer one question or hint about a material gap; that hint is substantive help. During a review, keep the objectives private until the attempt ends. Assess functional paths during High-Level Design and the selected deep dives during Deep Dives. Credit alternative designs that meet those targets. The closing message names the question note as the source of the best solution, when it shows one; the section used and what the learner's own design demonstrates go in progress.md. The article's own deep dives are covered over several rounds: sysd-solve **Step 6** owns which ones a round asks, and its Phase 2 what may be said about the rest. Other topics in the article do not extend the interview.
 
 ## Pattern Card Rules
 

@@ -9,7 +9,7 @@
 
 ## Reflect after the attempt
 
-Choose one question from this round's design and ask the learner to describe their judgment in English.
+When the learner chooses `Add a reflection`, choose one question from this round's design and ask the learner to describe their judgment in English.
 
 - Which requirement or scale assumption drove a key decision? How did it affect the design?
 - Which request path hit a bottleneck first? What cost, failure mode, or consistency requirement did you overlook?

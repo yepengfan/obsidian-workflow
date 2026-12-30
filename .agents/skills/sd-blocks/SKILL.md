@@ -25,8 +25,8 @@ Call `practice` with `domain: sd-blocks`. It checks the block map and returns `b
 
 - A block named in `$ARGUMENTS`, by id or title, is reviewed first: triage when its `item` is null, otherwise a **Review** of its item. An archived item follows the archived-item rule in `Learning/Practice/Review/AGENTS.md`: the attempt is judged but not scheduled until the learner reactivates the item, and it is never a placement.
 - Otherwise call `practice_reviews` with `domain: sd-blocks` and review its `overdue` and `today` items in order, as `/practice` does.
-- When none are due and some block has `item: null`, suggest the first such block in map order and let the learner choose another. Wait for the choice. Then triage it.
-- When none are due and every block has an item, there is nothing to triage. Say that every block is enrolled, and list the `upcoming` items from `practice_reviews` with their dates; archived blocks are finished. Offer an early review of an upcoming item, which counts like an on-time one, and otherwise end. Do not suggest triage.
+- When none were due at the start and some block has `item: null`, suggest the first such block in map order and let the learner choose another. Wait for the choice. Then triage it.
+- When none were due at the start and every block has an item, there is nothing to triage. Say that every block is enrolled, and list the `upcoming` items from `practice_reviews` with their dates; archived blocks are finished. Offer an early review of an upcoming item, which counts like an on-time one, and otherwise end. Do not suggest triage.
 
 Every attempt has one UUIDv4 attempt ID, kept through retries and saves.
 
@@ -54,8 +54,8 @@ A primer teaches a block the learner has never studied. Teach first, demonstrate
    The explanation is a short passage before the visual. The definitions go inside the visual, above the drawing, as short labels. Beside a visual, keep other text to a sentence or two. Do not teach a point with text alone.
 
    Aim for about 20 minutes. At 20 minutes, finish the current point, then ask whether to continue now or learn the rest next time. Never shorten a point to save time. If the learner stops before the drawing check, save nothing, and list the points taught and the points still to teach. The block keeps `item: null`, so next time the learner names it and says which points they have covered, and the primer teaches the rest before the drawing check.
-3. End with a short drawing check on two of the points, following **Review** steps 2 to 6. Use a new scenario and do not show the teaching visuals again.
-4. Judge and save as in **Judge the attempt** and **Save**. The guidance given fails `no_substantive_help`, so the item starts at stage 0 and is reviewed the next day.
+3. End with a short drawing check on two of the points, following **Review** steps 2 to 4. Use a new scenario and do not show the teaching visuals again.
+4. Judge and close as in **Judge the attempt** and **Close and save**, with the `📘 LEARNED` heading. The guidance given fails `no_substantive_help`, so the item starts at stage 0 and is reviewed the next day.
 
 ### Demonstration visual
 
@@ -113,26 +113,22 @@ Do not send a visual until every check that applies to it passes.
 2. Write a neutral scenario in which those points decide the design: the situation, its scale and what to draw, without naming a mechanism. Use a problem from the `Problems` table of `Blocks.md` that uses the block when one fits. For example: "In the last ten seconds of an auction, thousands of people bid at once. Draw a bid's path from the client to storage, and show how the highest bid is never overwritten."
 3. Call `practice_block_template` with the block id, the attempt ID and the scenario. It opens a fresh canvas showing the scenario. Keep earlier review canvases and the article closed until the attempt ends. Start the learner's time limit, `time_limits["sd-blocks"]` minutes, and follow the canvas rules in the MCP entry instructions.
 4. When the drawing is done, ask one or two follow-up questions about the examined points the drawing left open. Neutral probes, such as what happens when a component fails or the load grows tenfold, are not help. Naming the technique, correcting the approach or giving the answer is.
-5. Debrief. For each examined point, give a result of `mastered`, `partial` or `weak` with its evidence from the canvas or the answers. Then explain what was missed, with the article as reference.
-6. Show the best solution for this scenario, after the results. It never changes a result.
-   - Give the solution first, always with a drawing or code, in a primer's drawing check too. Write it as text that a Markdown note can keep, such as a flow in a code block; a chat visual cannot be saved. Then say where the learner's differs, why the best one is better for these requirements, and when the learner's would be the better choice. Do not restate the learner's solution, which is on the canvas, or the gaps already explained in step 5.
-   - Take it from the block's article, or from another block's article when that fits better, and name the source. Say which parts are your own judgment because no article covers them.
-   - If the learner's solution is already the best, saying so is enough. Do not invent an improvement.
-   - Cover only points assessed in this attempt.
 
 ## Judge the attempt
 
-Judge each criterion in `pass_criteria["sd-blocks"]`, once each, with its evidence:
+Give each examined point a result of `mastered`, `partial` or `weak`, with its evidence from the canvas or the answers. A learner who says they do not know a point is `weak`. A point that neither the drawing nor an answer covered when the learner stops is not assessed: close the round as `⏸ NOT GRADED`.
+
+Otherwise judge each criterion in `pass_criteria["sd-blocks"]`, once each, with its evidence:
 
 - `no_substantive_help`: the learner proposed every mechanism and answer direction. A primer always fails it.
 - `within_time_limit`: the drawing and follow-up questions ended within `time_limits["sd-blocks"]` minutes of active time. Unknown elapsed time is not met.
 - `points_answered`: met only when every examined point is `mastered`.
 
-Do not decide pass or fail yourself; the server computes it. Show each judgment and point result in the debrief and in the save preview.
+The server computes pass or fail.
 
-## Save
+## Close and save
 
-1. Ask for the learner's own short reflection, then preview the canvas save and the review record together and wait for explicit confirmation. The preview shows `observations` in full. Under **Best solution** it has the same text as the debrief, not a summary: the drawing or code, the difference, when the learner's is the better choice, and the sources.
-2. Save the canvas with `practice_save_canvas` at the template's path, using a null revision.
-3. Call `practice_finish_round`. Put `id: sdb-<block>`, `domain: sd-blocks`, the block's title and the prompt `Review the <title> building block in a fresh scenario.` in `topic`. Put the attempt ID, the actual local completion date, the reflection, `criteria`, `points` (one `{id, result, evidence}` per examined point) and the scenario as `submission` in `attempt`. Add `placement: true` only for a **Test me now** review from triage, of a block whose `item` was null, so it is always the item's first attempt. Save `observations` exactly as previewed.
-4. Report the returned stage and next review date. A passed placement starts at the stage that waits `placement_intervals["sd-blocks"]` days. Continue with the next due review, or offer the next block to triage.
+1. Send the **Closing message** in `Learning/Practice/Review/AGENTS.md`. The table has one row per examined point. Take the best solution from the block's article, or from another block's article when that fits better.
+2. After a save button, save the canvas, when it is available, with `practice_save_canvas` at the template's path, using a null revision.
+3. Unless the round is `⏸ NOT GRADED` or the item is archived, call `practice_finish_round`. Put `id: sdb-<block>`, `domain: sd-blocks`, the block's title and the prompt `Review the <title> building block in a fresh scenario.` in `topic`. Put the attempt ID, the actual local completion date, any reflection, `criteria`, `points` (one `{id, result, evidence}` per examined point), `observations` and the scenario as `submission` in `attempt`. Add `placement: true` only for a **Test me now** review from triage, of a block whose `item` was null, so it is always the item's first attempt.
+4. Report as **What is saved** in the same file describes. A passed placement starts at the stage that waits `placement_intervals["sd-blocks"]` days. Then continue or stop as its **Interactive entry** describes.

@@ -5,7 +5,7 @@ type: knowledge
 status: active
 enabled: true
 created: 2026-05-12
-updated: 2026-12-29
+updated: 2026-12-30
 depends_on: [dashboard, practice-review]
 requires:
   cli: [claude, node]
@@ -43,7 +43,7 @@ Ongoing system design practice: interactive guidance → design review → patte
 
 ### Data Flow
 
-- **Input**: `/sysd-solve <topic>` → six-step guided design → design review → save cards and log.
+- **Input**: `/sysd-solve <topic>` → six-step guided design → design review → one closing message → one confirmation saves progress, cards, log and the practice review record.
 - **Deep dives**: each round asks up to three of the problem's own deep dives, read from its Question Breakdown and rotated by the results in the review item's history.
 
 ### Related Modules

@@ -10,8 +10,8 @@
 ## Start a review
 
 - Display a clickable LeetCode link alongside the title, such as `[LC 1071 - Greatest Common Divisor of Strings](https://leetcode.com/problems/greatest-common-divisor-of-strings/)`. This applies to both automatically started `/practice` reviews and selected `/practice-review-today` items.
-- Prefer the `source` returned by `show <id>`. If an older item lacks a link, find and verify the official URL from its confirmed number or title before displaying it. Do not guess the slug or open solutions and previous submissions.
-- Ask the learner to solve independently on LeetCode, then paste their code and actual time into the conversation. Keep the neutral prompt and agreed time limit; do not require them to write the solution directly in chat.
+- Prefer the `source` returned by `practice_review`. If an older item lacks a link, find and verify the official URL from its confirmed number or title before displaying it. Do not guess the slug or open solutions and previous submissions.
+- Ask the learner to solve independently on LeetCode, then paste their code, their actual time and the judge's verdict into the conversation. Keep the neutral prompt and agreed time limit; do not require them to write the solution directly in chat.
 
 ## Judge the attempt
 
@@ -24,7 +24,7 @@ The server passes the attempt only when both are met.
 
 ## Reflect after the attempt
 
-Choose one question from the actual code and process, and ask the learner for their own observation in English.
+When the learner chooses `Add a reflection`, choose one question from the actual code and process, and ask the learner for their own observation in English.
 
 - Where did you first get stuck: understanding the prompt, recognizing the structure, choosing a tool, or implementing it? Which constraint did you notice then?
 - Which example or boundary first exposed an error? What check will you make after coding next time?

@@ -2,11 +2,11 @@
 
 The module has three parts:
 
-- Shared review and scheduling. The Obsidian workspace MCP server lists due items, saves ended attempts and the learner's own reflection, and updates review metadata (see **MCP tools**). `00_index.md` opens `scripts/dashboard/practice-review/view.js`: the read-only dashboard for totals, a seven-day schedule, scheduling stages, and domain/status/search filters. Dashboard interactions never record attempts or change scheduling metadata.
+- Shared review and scheduling. The Obsidian workspace MCP server lists due items, saves ended attempts with any reflection from the learner, and updates review metadata (see **MCP tools**). `00_index.md` opens `scripts/dashboard/practice-review/view.js`: the read-only dashboard for totals, a seven-day schedule, scheduling stages, and domain/status/search filters. Dashboard interactions never record attempts or change scheduling metadata.
 - `consumers` in the module configuration registers each module that uses spaced review: whether it is enabled, its own module, its authoritative workflow, its review time limit and an optional `placement_interval`. Algorithm, System Design and SD Blocks use their own skills for guidance, assessment and domain-specific saving.
 - `Content/<domain>.md` defines what belongs in a review item, including its neutral prompt, the material to recall, and questions to revisit after an attempt.
 
-Use `algorithm`, `system-design` or `sd-blocks` for the domain. The selected workflow owns practice and assessment. This module connects its results to personal reflection and scheduling.
+Use `algorithm`, `system-design` or `sd-blocks` for the domain. The selected workflow owns practice and assessment. This module owns the closing message, optional reflection and scheduling.
 
 ## English conversation and clarification
 
@@ -18,15 +18,21 @@ Use `algorithm`, `system-design` or `sd-blocks` for the domain. The selected wor
 
 ## Interactive entry
 
-`/practice` selects a domain, completes its due reviews, then starts a new problem. Use the client's choices when available and honor a domain already supplied in the request or current conversation. The entry has no practice/Review mode menu.
+`/practice` selects a domain and completes its due reviews. When none are due, it starts a new problem. Use the client's choices when available and honor a domain already supplied in the request or current conversation. The entry has no practice/Review mode menu.
 
-Call `practice_reviews` for the selected domain and use its `overdue` and `today` items, ordered by next review date and stable ID. Show the review order and start the first item directly. Each review uses its domain’s attempt format followed by assessment, the learner's reflection and confirmed saving. After each saved attempt, refresh the queue and automatically start the next due item. Use the returned next review date for each ended attempt; pending reflection or a paused attempt stays on the current item. `upcoming` and `unstarted` items are outside this due-review sequence.
+Call `practice_reviews` for the selected domain and use its `overdue` and `today` items, ordered by next review date and stable ID. Show the review order and start the first item directly. Each review uses its domain’s attempt format, then the **Closing message**. After `Save & continue`, refresh the queue and start the next due item. A paused or unsaved attempt stays on the current item. `upcoming` and `unstarted` items are outside this due-review sequence.
 
-Once no due items remain, including when the queue was empty initially, automatically enter the selected domain's workflow for a new problem. Keep any explicitly supplied new topic pending until this handoff. Without a topic, ask for a new problem or interview question through that workflow's topic-input step; do not reuse the last reviewed topic or automatically restore an unrelated WIP session. Honor an explicit request to continue, pause, stop or change direction. The domain workflow owns initialization, guidance, assessment and domain-specific saving. Capture a reflection at the end.
+Reviews and new practice never run into each other:
 
-Read the workflow that `practice` returns for the selected domain and execute any module guard it declares before a domain action. Practice uses the source's full workflow. Review starts with a neutral prompt and is an independent attempt in every module. `consumers.<domain>.time_limit` supplies each module’s time limit, used as a one-time continuation check-in. When practice has already produced an assessment, the shared closing procedure reuses that result.
+- **Nothing was due at the start**: enter the selected domain's workflow for a new problem. Without a topic, ask for a new problem or interview question through that workflow's topic-input step; do not reuse the last reviewed topic or automatically restore an unrelated WIP session.
+- **After the last due review**: say that the domain's due reviews are done and stop. When the learner named a new problem in the original request, offer it by name and wait.
+- **After new practice**: stop, without starting a review. Blocks triaged in the sysd-solve **Pre-problem check** still return to the problem the learner chose.
 
-Direct `/practice-review-today [id]` retains its queue listing or selected-item behavior; the automatic review sequence and transition to a new problem belong to `/practice`.
+Honor an explicit request to continue, pause, stop or change direction. The domain workflow owns initialization, guidance, assessment and domain-specific saving.
+
+Read the workflow that `practice` returns for the selected domain and execute any module guard it declares before a domain action. Practice uses the source's full workflow. Review starts with a neutral prompt and is an independent attempt in every module. `consumers.<domain>.time_limit` supplies each module’s time limit, used as a one-time continuation check-in. When practice has already produced an assessment, the closing message reuses it.
+
+Direct `/practice-review-today [id]` retains its queue listing or selected-item behavior; the automatic review sequence belongs to `/practice`.
 
 ## Entries and records
 
@@ -35,7 +41,7 @@ Direct `/practice-review-today [id]` retains its queue listing or selected-item 
 - Use the MCP tools for writes to `review_count`, `stage`, `last_review`, `next_review`, `last_result`, `unmet_criteria`, `status`, and `archived_on`. Listing or opening a prompt leaves the dates alone. Archived items stay in history and are omitted from the queue.
 - Practice an archived item again by setting `status: active` and `next_review` to the desired due date in its note. It keeps its stage, so passing that review archives it again.
 - An archived item refuses new records. Before finishing an attempt at a problem that already has an item, read it with `practice_review`. The tool fails with the error `review_archived` for an item that is not active; treat that error, or any returned item whose `status` is not `active`, as archived. Do not call `practice_finish_round` for it: report that the attempt is judged but not scheduled, and keep the other confirmed saves. Review items are not writable through MCP note tools, so reactivation is a local edit of the note. Once the learner has reactivated the item, record the attempt with its original ID and completion date.
-- Keep the approved submission and notes factual. Save the learner's reflection in their own words. A paused or ongoing session can resume in chat. Record the attempt after the learner provides a reflection.
+- Keep the approved submission and notes factual. Save a reflection in the learner's own words; when they gave none, omit `reflection` and never invent one. A paused or ongoing session can resume in chat. Record the attempt only after the learner confirms its closing message.
 
 ## Schedule
 
@@ -51,7 +57,7 @@ Early attempts count like on-time ones. A pause is not recorded and leaves the s
 
 ## Judging an attempt
 
-Judge every ended attempt, including the first attempt at a new problem, except when the module calls for an ungraded checkpoint. In System Design, if missing core coverage alone prevents a pass, skip the debrief and follow the neutral WIP checkpoint offer at the start of sysd-solve Phase 2 without registering a grade or changing the schedule. Each module declares `pass_criteria` in its own `module.md`, referring to `shared_criteria` here by id or adding its own with a rule. Judge every criterion of the module, once each, with the evidence for the judgment. Do not decide pass or fail: the MCP server checks that every criterion was judged and passes the attempt only when all are met. Show the learner each judgment with its evidence before the confirmed save.
+Judge every ended attempt, including the first attempt at a new problem, except when the module calls for an ungraded checkpoint. In System Design, if missing core coverage alone prevents a pass, send no closing message and follow the neutral WIP checkpoint offer at the start of sysd-solve Phase 2 without registering a grade or changing the schedule. An SD Blocks round with a selected point not assessed is closed as `⏸ NOT GRADED`. Each module declares `pass_criteria` in its own `module.md`, referring to `shared_criteria` here by id or adding its own with a rule. Judge every criterion of the module, once each, with the evidence for the judgment. Do not decide pass or fail: the MCP server checks that every criterion was judged and passes the attempt only when all are met. The closing message shows the expected result.
 
 - `no_substantive_help` means the same in every module: the learner proposed every mechanism, approach and answer direction. Neutral interviewer probes are not help; a hint, a named technique, a corrected approach or a revealed answer is.
 - `within_time_limit` uses the module's `time_limit`. Work may continue past it to finish, but the attempt does not pass.
@@ -59,6 +65,104 @@ Judge every ended attempt, including the first attempt at a new problem, except 
 A module with a `placement_interval` can record an item's first attempt as a placement (`placement: true`). A passed placement moves the item to the stage that waits that interval; a failed one is an ordinary fail.
 
 An active item is overdue when its next date is earlier than today. An item is due today when its next date equals today. Items awaiting their first recorded attempt have a separate list.
+
+## Closing message
+
+When a graded attempt ends, or an SD Blocks round ends that cannot be graded, send one message, then open the client's native choice tool straight away. It is both the feedback and the save preview: send no separate debrief, reflection question or second preview. Parts, in this order:
+
+1. **Heading**: result, title and next review date (or that a pass archives the item), worked out from **Schedule** and the item's stage. It is the expected result; the server decides.
+2. **Results table**: one row per item, `✅ Mastered`, `⚠️ Partial` or `❌ Weak`. Say what the learner showed only for partial or weak. The domain skill names the rows.
+3. **Criteria** on one line, such as `No help ✅ · Time ✅ 18/20 min`. Give a reason only for an unmet one.
+4. **⚠️ Fix next time**: one short line per gap, saying what to do differently, without repeating the table. Leave it out when there are no gaps.
+5. **💡 Best solution**: only when **When to show the best solution** says so.
+6. **📝 To save**: one line naming everything that will be written, and whether each card or item is new or updated.
+
+For example, in a review with more items due:
+
+```markdown
+### ❌ FAIL · Dealing with Contention · next review 2027-01-05
+
+| Point | Result |
+| --- | --- |
+| Conditional writes | ✅ Mastered |
+| Retry after a lost race | ⚠️ Partial: retried the write without rereading the row |
+
+No help ✅ · Time ✅ 18/20 min · All points answered ❌ one partial
+
+**⚠️ Fix next time**
+- Reread the row and check the new bid against it before each retry.
+
+**💡 Best solution**
+<drawing or code, where the learner's differs, source>
+
+**📝 To save**: review canvas (new), review record (updated)
+```
+
+Buttons: `Save & continue`, `Add a reflection`, `Request changes`.
+
+### Headings
+
+Use the first row that applies:
+
+| Case | Heading | Best solution |
+| --- | --- | --- |
+| SD Blocks, a selected point not assessed | `⏸ NOT GRADED` | Do not show it |
+| Finished SD Blocks primer | `📘 LEARNED` | Show it |
+| Algorithm with an online judge, every other criterion met, verdict not reported | `⏳ PASS once Accepted` | Show it after the save succeeds, before the next item |
+| A criterion not met | `❌ FAIL` | See the next section |
+| Every criterion met | `✅ PASS` | Show it |
+
+A primer always fails `no_substantive_help` by design, so never present it as a fail, before or after saving. Its criteria line says only that the block was taught in this session, without a ❌; the table still shows how each point of the drawing check went. The record and the schedule are those of any failed attempt.
+
+### When to show the best solution
+
+After a `❌ FAIL`, show it when the learner finished their own answer. Otherwise hold it back, because the same problem returns the next day.
+
+| Domain | Show | Hold back |
+| --- | --- | --- |
+| SD Blocks | Always, also when points are weak or the learner did not know: the next review uses a new scenario | Never |
+| System Design | All six steps were completed, whatever failed | The learner stopped before completing the six steps |
+| Algorithm | The learner has a correct solution and failed another criterion | The learner stopped without a correct solution |
+
+If the learner asked for and got the full solution during the attempt, also by giving up, show it in every case. Asking only to stop or finish is not such a request. When it is held back, a **Fix next time** line may name the one missing idea, but nothing in the message gives the full design or code. After `Show best solution`, show it in full, then offer the other buttons again.
+
+What it contains:
+
+- The solution comes first, as a drawing or code in Markdown text that a note can keep, such as a flow in a code block; a chat visual cannot be saved. Then say where the learner's differs, why the best one is better for these requirements, and when the learner's would be the better choice.
+- When the learner's solution is already the best, `Same as yours` is enough. Do not invent an improvement.
+- Name the source, and say which parts are your own judgment because no source covers them.
+- Cover only what was assessed. Do not restate the learner's solution or the gaps already listed. It never changes a result.
+
+### Buttons
+
+At most four, the limit of a native choice tool. Without one, accept a short text reply.
+
+| Button | When |
+| --- | --- |
+| `Save & continue` | In a review sequence with more due items left |
+| `Save` | In new practice, after the last due review, or for a single selected review |
+| `Accepted - save & continue` or `Accepted - save`, and `Not accepted` | Under `⏳ PASS once Accepted`, instead of the save button, by the same rule |
+| `Show best solution` | It is held back |
+| `Add a reflection` | Every graded attempt that will have a review record |
+| `Request changes` | Every graded attempt |
+
+- Apart from System Design step autosave, nothing is written before the learner clicks a save button. Saving without a reflection skips it.
+- `Accepted - save` reports the verdict and confirms the save in one click. A text reply must say both. `Not accepted` saves nothing: the attempt stays open and code review goes on with the same attempt ID.
+- After `Add a reflection`, ask one question from `Content/<domain>.md`. After a reflection or a change, send the updated message with its buttons.
+
+### What is saved
+
+- The saved record stays complete: attempt ID, paths, scenario or submission, evidence for every point and criterion, and sources. Do not show these in the message, but show them, or any file's full text, when the learner asks.
+- `observations` holds **Fix next time** as shown, plus the best solution in full with its sources when it was shown before saving. When it was held back and not opened, save the note `Best solution not viewed` instead. Under `⏳ PASS once Accepted`, save the note `Best solution shown after saving`.
+- After saving, report the server's result, the next review date or archiving, and for System Design the SD Blocks reviews that `block_signals` moved. For a primer, report only `📘 LEARNED`, that it is saved, and the next review date.
+- After a failed or partial save, stay on this attempt, report what was and was not saved, and retry only the missing write with the original attempt ID and date.
+
+### Special cases
+
+- **Canvas unavailable**: **To save** says "record only, no canvas", and the button is `Save record` or `Save record & continue`. Never offer to save a canvas that is not available.
+- **Archived item**: the heading says "archived, not scheduled" instead of a date. Do not offer a review record; the save button covers only the other files, and is left out when there are none.
+- **Writes disabled**: say that nothing will be saved, and leave out the save button. Under `⏳ PASS once Accepted`, offer `Accepted` instead, and show the best solution after it.
+- **`⏸ NOT GRADED`**: the heading says the next review is unchanged, and the table marks the open points `➖ Not assessed`, the only case with this fourth state. Leave out the criteria line. Do not call `practice_finish_round`. The only buttons are `Save canvas`, when the canvas is available, and `Finish without saving`. Then stop: the item keeps its due date, and a block without an item stays without one.
 
 ## MCP tools
 
@@ -71,13 +175,14 @@ The Obsidian workspace MCP server is the only implementation of scheduling, both
 | `practice_review` | One item's prompt, source and scheduling metadata, without its history. Read the note after the attempt when comparing past evidence. An SD Blocks item also returns its `block` with the points ordered for rotation. |
 | `practice_add_review` | Register `id`, `domain`, `title`, and `prompt`, with optional `source`, `review_focus`, and `concept_ids`. An existing item is returned unchanged with `created: false`. |
 | `practice_finish_round` | Confirmed completion in every enrolled module: ensure the item exists, record the attempt and verify its schedule. Pass the System Design `progress_path` to close its session. |
+| `practice_confirm_verdict` | Prepare an Algorithm save that is otherwise ready to pass. algo-solve **Close the attempt** owns its use. It does not exist when writes are disabled. |
 | `practice_record_review` | Record one ended attempt on an existing item. |
 | `practice_block_template` | A fresh SD Blocks review canvas showing the scenario, at `Blocks/Reviews/<block>/`. |
 | `practice_design_outline` | System Design follow-ups for an item `id`, or for `concept_ids` before registration. With `problem`, also the problem's `deep_dives` in asking order. |
 | `practice_design_preflight` | A System Design problem's core and supporting blocks with their SD Blocks reviews and gaps, by `problem` id or `breakdown` title. |
 | `practice_rebuild_design_profile` | Rebuild `Learning/Practice/System-Design/Profile.md` from session assessments. |
 
-An attempt has `attempt_id`, `reflection`, `completed_on`, the actual local day the attempt ended, and `criteria`: one `{id, met, evidence}` per criterion the module declares. Optional fields are `submission`, `observations`, System Design `concept_observations`, `problem` and `deep_dives`, and `placement` where the module declares a `placement_interval`. A System Design `problem` is the id of the topic's row in the Problems table of `Blocks.md`. SD Blocks attempts also require `points`: one `{id, result, evidence}` per examined point, with `result` `mastered`, `partial` or `weak`. System Design `deep_dives` have the same shape, one per deep dive asked, and require `problem`; they never affect the pass result. Reuse the same `attempt_id` and `completed_on` when retrying a save; a repeated `attempt_id` is recorded only once.
+An attempt has `attempt_id`, `completed_on`, the actual local day the attempt ended, and `criteria`: one `{id, met, evidence}` per criterion the module declares. Optional fields are `reflection`, `submission`, `observations`, System Design `concept_observations`, `problem` and `deep_dives`, and `placement` where the module declares a `placement_interval`. A System Design `problem` is the id of the topic's row in the Problems table of `Blocks.md`. SD Blocks attempts also require `points`: one `{id, result, evidence}` per examined point, with `result` `mastered`, `partial` or `weak`. System Design `deep_dives` have the same shape, one per deep dive asked, and require `problem`; they never affect the pass result. Reuse the same `attempt_id` and `completed_on` when retrying a save; a repeated `attempt_id` is recorded only once.
 
 `practice_finish_round` with a System Design `progress_path` stores `concept_observations` in a `practice-observations` YAML fence under the session's Assessment. Without that path it only registers the attempt and schedule.
 

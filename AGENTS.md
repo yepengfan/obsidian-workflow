@@ -231,9 +231,9 @@ LeetCode 刷题 + 模式沉淀系统。详细规则见 `Learning/Practice/Algori
 
 **`/algo-solve <题号或题名>`** — 做题全流程：
 
-1. **引导解题** - 从暴力解分析瓶颈，练习拆解问题、识别模式和匹配工具；识别和工具匹配正确就确认并进入实现，不要求解释原因；识别错误或卡住时才分析和引导，陌生机制直接教学。完整伪代码需请求或接受提议，完整代码需明确请求或放弃。
+1. **引导解题** - 从暴力解分析瓶颈，练习拆解问题、识别模式和匹配工具；识别和工具匹配正确就确认并进入实现，不要求解释原因；识别错误或卡住时才分析和引导，陌生机制直接教学。做题期间，完整伪代码需请求或接受提议，完整代码需明确请求或放弃。
 2. **代码审核** — 贴代码后审正确性、edge cases、复杂度、风格
-3. **沉淀**（用户确认后）- Pattern 记录识别依据、机制和适用边界；解题日期的 Log 分别记录识别结果、模式或工具选择错误、实现错误及有效反馈。
+3. **收尾与沉淀** - 一条收尾消息给出结果、改进点、最佳解法（按规则显示）和待保存内容，一次确认后保存。Pattern 记录识别依据、机制和适用边界；解题日期的 Log 分别记录识别结果、模式或工具选择错误、实现错误及有效反馈。
 
 ```
 /algo-solve 15
@@ -248,7 +248,7 @@ LeetCode 刷题 + 模式沉淀系统。详细规则见 `Learning/Practice/Algori
          ↓
     Phase 1: hints 引导
     Phase 2: 贴代码审核
-    用户确认是否沉淀
+    收尾消息，一次确认
     Phase 3: 沉淀 pattern + log
 ```
 
@@ -272,9 +272,9 @@ LeetCode 刷题 + 模式沉淀系统。详细规则见 `Learning/Practice/Algori
 
 **`/sysd-solve <题目>`** — 做题全流程：
 
-1. **引导设计** — 按 Hello Interview Delivery Framework 6 步引导（Requirements → Core Entities → API → Data Flow → High-Level Design → Deep Dives），不给完整方案。说「给我看方案」/「我放弃」才给。Step 5 生成 Mermaid 架构图
+1. **引导设计** - 按 Hello Interview Delivery Framework 6 步引导（Requirements → Core Entities → API → Data Flow → High-Level Design → Deep Dives），做题期间不给完整方案，说「给我看方案」/「我放弃」才给。Step 5 生成 Mermaid 架构图
 2. **方案审核** — 审需求覆盖、可扩展性、trade-offs、单点故障、成本
-3. **沉淀** — 归类到已有 Pattern card（含架构图）或新建 + 写当日 Log
+3. **收尾与沉淀** - 一条收尾消息，一次确认后归类到已有 Pattern card（含架构图）或新建 + 写当日 Log
 
 ```
 /sysd-solve Design YouTube
@@ -295,7 +295,7 @@ LeetCode 刷题 + 模式沉淀系统。详细规则见 `Learning/Practice/Algori
 
 ## Practice Review
 
-`Learning/Practice/Review/` combines a shared review queue with domain practice flows and separate content definitions. `/practice` selects a domain, automatically works through its overdue and today reviews, then enters that domain's workflow for a new problem. With no due reviews, it starts new practice immediately. Direct entries are `/practice-review-add <domain> <topic>` and `/practice-review-today [id]`. See `Learning/Practice/Review/AGENTS.md` for the scheduling and handoff rules. Personal review items in `Items/` sync with the vault outside git.
+`Learning/Practice/Review/` combines a shared review queue with domain practice flows and separate content definitions. `/practice` selects a domain, works through its overdue and today reviews, then stops. With no due reviews at the start, it starts new practice immediately. Every graded attempt ends with one closing message and one click to save. Direct entries are `/practice-review-add <domain> <topic>` and `/practice-review-today [id]`. See `Learning/Practice/Review/AGENTS.md` for the scheduling and handoff rules. Personal review items in `Items/` sync with the vault outside git.
 
 ## Frontend System
 

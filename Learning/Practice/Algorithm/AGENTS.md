@@ -143,6 +143,6 @@ Add new categories when needed, but prefer existing categories.
 
 ## Do NOT
 
-- Do not proactively provide complete code unless explicitly requested.
-- Do not rewrite the learner's code; make targeted fixes only.
+- During an attempt, do not provide complete code unless explicitly requested. The closing message shows the best solution's code where **When to show the best solution** in `Learning/Practice/Review/AGENTS.md` says so.
+- Do not rewrite the learner's code during review; make targeted fixes only.
 - Do not delete or modify files in `Legacy/`.
