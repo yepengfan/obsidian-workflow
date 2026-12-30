@@ -2,7 +2,7 @@
 name: practice-review-today
 description: >-
   Show today's spaced practice queue, or guide one selected review through
-  independent practice, feedback, the learner's reflection, and rescheduling.
+  independent practice, one closing message, and rescheduling.
 disable-model-invocation: true
 ---
 
@@ -19,9 +19,9 @@ Read `Learning/Practice/Review/AGENTS.md`. Use the practice MCP tools for queue 
 - Use only the neutral prompt and problem link before independent practice. Open earlier code, diagrams, answers, notes and the item's `review_focus` after the attempt ends. If the learner asks for help during practice, provide targeted help and judge `no_substantive_help` accordingly.
 - After submission, use the mapped workflow's existing assessment section. For system design, enter `sysd-solve` Phase 2 after the independent submission. Record the confirmed attempt once with its UUID. Restoring the learner's own active design is permitted only for a chosen continuation of that same round; otherwise Phase 0 restoration belongs to resumed practice and must not expose an old design before a cold review.
 
-## Review and save
+## Close and save
 
-1. Use the mapped workflow's assessment, reusing one already produced when closing a normal practice attempt. Judge every criterion in the domain's `pass_criteria`, once each, with its evidence, following **Judging an attempt** in `Learning/Practice/Review/AGENTS.md`. Do not decide pass or fail; the server computes it. Use the content definition and the item's post-attempt focus to choose a relevant question about this attempt. Ask for the learner's own short reflection on what happened, why, and what they will try next.
-2. When the attempt has ended and the learner's reflection is available, save it in their words. Keep the `criteria` judgment, `submission` or existing submission link, `observations`, System Design `concept_observations` and `deep_dives`, and SD Blocks `points` separate from their reflection. Retain the actual day the attempt ended if saving happens later. A paused attempt can resume with the same ID.
-3. For SD Blocks, preview the canvas save and the review record together and wait for the learner's explicit confirmation, as in **Save** in the mapped skill. Only after that confirmation, save the review canvas with `practice_save_canvas` at the template's path with a null revision, so the round never advances while the drawing is unsaved. Then, for every enrolled module, finish confirmed attempts by calling `practice_finish_round`. Put the selected item's exact `id`, `domain`, `title` and neutral `prompt` in `topic`. Put the original attempt ID as `attempt_id`, the actual local completion date as `completed_on`, the reflection, `criteria` and the observed fields in `attempt`. For a System Design solution folder include `progress_path` as `<session-folder>/progress.md`. Preserve IDs across retries.
-4. Report the verified next review date or archive result. Keep an interrupted registration available for retry. Domain-specific artifact saves retain their existing authorization.
+1. Use the mapped workflow's assessment, reusing one already produced when closing a normal practice attempt. Judge every criterion in the domain's `pass_criteria`, following **Judging an attempt** in `Learning/Practice/Review/AGENTS.md`.
+2. Send the **Closing message** from the same file, with the rows and details the mapped workflow gives for its domain. Wait for the learner's button.
+3. After a save button, save the files named in **To save**, as the mapped workflow describes. For SD Blocks, save an available review canvas first with `practice_save_canvas`, so the round never advances while the drawing is unsaved. Then call `practice_finish_round` once, unless the item is archived or the round is `⏸ NOT GRADED`. Put the selected item's exact `id`, `domain`, `title` and neutral `prompt` in `topic`. Put the original attempt ID, the actual local day the attempt ended as `completed_on`, `criteria`, any reflection in the learner's words, `submission` or its existing link, `observations`, System Design `concept_observations`, `problem` and `deep_dives`, and SD Blocks `points` in `attempt`. For a System Design solution folder include `progress_path` as `<session-folder>/progress.md`.
+4. Report the outcome as **What is saved** describes, then continue or stop as the learner's button says.

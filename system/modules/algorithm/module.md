@@ -5,7 +5,7 @@ type: knowledge
 status: active
 enabled: true
 created: 2026-05-07
-updated: 2026-11-28
+updated: 2026-12-30
 depends_on: [dashboard, practice-review]
 requires:
   cli: [claude]
@@ -40,7 +40,7 @@ Coach messages, learner explanations and reflections, and new note content use E
 
 ### Data Flow
 
-- **Input**: `/algo-solve <LC#>` → guided problem solving → code review → criteria judgment and reflection → user confirmation → save a pattern card, log entry and practice review record.
+- **Input**: `/algo-solve <LC#>` → guided problem solving → code review → one closing message with the result, the best solution when it applies and what will be saved → one confirmation saves a pattern card, log entry and practice review record.
 
 ## Quick Start
 

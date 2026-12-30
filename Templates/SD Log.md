@@ -30,4 +30,7 @@ graph LR
 -
 
 ### Reflection
+
+> Only in the learner's own words; remove this section when there is none
+
 -

@@ -5,7 +5,7 @@ type: knowledge
 status: active
 enabled: true
 created: 2026-11-11
-updated: 2026-12-26
+updated: 2026-12-30
 depends_on: [dashboard]
 requires:
   plugins: [dataview]
@@ -59,7 +59,7 @@ Manage algorithm, system design and SD Blocks practice through one spaced review
 
 ## Architecture
 
-- The Obsidian workspace MCP server is the only scheduler. Its `practice_*` tools list due items and record review dates, criteria judgments and reflections, both in local sessions and in other clients.
+- The Obsidian workspace MCP server is the only scheduler. Its `practice_*` tools list due items and record review dates, criteria judgments and optional reflections, both in local sessions and in other clients.
 - `consumers` registers each module that uses spaced review: whether it is enabled, its module, its authoritative workflow, its review time limit and an optional `placement_interval`. `Content/` defines each domain's review unit and post-attempt focus.
 - `Items/` stores problem prompts, review state, and attempt history through vault sync. `00_index.md` opens the read-only dashboard with totals, a seven-day schedule, scheduling-stage distribution, and a searchable queue.
 - The Practice Review card on `Home.md` shows high-level counts and links to the full review dashboard.
@@ -71,10 +71,10 @@ Connect the Obsidian workspace MCP server to your agent client. It is deployed f
 ## Quick Start
 
 1. Run `/practice` and choose Algorithm, System Design or SD Blocks.
-2. Complete that domain's overdue and due items in date order. After each submission, assessment, and reflection is saved, update its next date and start the next item.
-3. After all due reviews are complete, enter the domain's normal workflow for a new problem. If none are due, start there immediately. Algorithm practice uses `algo-solve` to request a new problem number or title.
+2. Complete that domain's overdue and due items in date order. Each attempt ends with one closing message: results, what to fix, the best solution when it applies, and what will be saved. `Save & continue` saves it and starts the next item.
+3. After the last due review, practice stops. When nothing was due at the start, it goes straight to a new problem in the domain's normal workflow. Algorithm practice uses `algo-solve` to request a new problem number or title.
 
-Register a problem directly with `/practice-review-add algorithm 1071`. View the queue with `/practice-review-today`. Algorithm review prompts include direct LeetCode links; solve independently on the site and return with code and actual time.
+Register a problem directly with `/practice-review-add algorithm 1071`. View the queue with `/practice-review-today`. Algorithm review prompts include direct LeetCode links; solve independently on the site and return with code, actual time and the judge's verdict.
 
 ## Configuration
 
@@ -83,7 +83,7 @@ This file owns `consumers`, the global `schedule` and `shared_criteria`.
 - `schedule` is the one rule every module follows. An item starts at stage 0, meaning it has never passed. A pass moves it up one stage and waits that stage's interval (1, 3, 7, 14, then 30 days). A pass at the top stage archives it. A failed attempt drops `on_fail.step_back` stages, never below 0, and is retried after `on_fail.retry_days`. Intervals count from the day the attempt ended, and early attempts count. Modules cannot change the rule.
 - Each module declares `pass_criteria` in its own `module.md`: shared criteria by id, plus its own with an `id` and a `rule`. `shared_criteria` defines the criteria every module means the same way.
 - `placement_interval` lets a module place a familiar item directly. The item's first attempt, recorded as a placement, moves it on a pass to the stage that waits that interval instead of stage 1; it must be one of `schedule.intervals`. A failed placement is an ordinary fail. Only modules that declare it can record placements.
-- Judge every ended attempt, including first attempts, unless the module specifies an ungraded checkpoint. When only System Design core coverage is missing, offer a WIP checkpoint without registering a grade or changing the schedule. The agent judges each criterion with its evidence; the MCP server checks that every declared criterion was judged and computes the result: an attempt passes only when every criterion is met.
+- Judge every ended attempt, including first attempts, unless the module specifies an ungraded checkpoint. When only System Design core coverage is missing, offer a WIP checkpoint without registering a grade or changing the schedule. An SD Blocks round with a selected point not assessed is not graded either. The agent judges each criterion with its evidence; the MCP server checks that every declared criterion was judged and computes the result: an attempt passes only when every criterion is met.
 
 A module can be reviewed only when all five hold: this module is enabled, its `consumers` entry is enabled, its own module is enabled, its entry and pass criteria are valid, and the MCP server has imported its workflow. The `practice` tool reports the failed condition for each unavailable module. See [[Learning/Practice/Review/AGENTS|Practice review rules]] for practice and review handoffs.
 

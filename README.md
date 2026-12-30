@@ -267,9 +267,9 @@ To create a brownbag session manually, copy the [Brownbag Session template](Temp
 | `/algo-solve <题号或题名>` | 做题全流程：hints 引导 → 代码审核 → 沉淀 pattern card + log |
 
 `/algo-solve` 三阶段：
-1. **引导解题** — 给 hints + pseudocode，不给代码（说「给我看代码」/「我放弃」才给）
+1. **引导解题** - 给 hints + pseudocode，做题期间不给代码（说「给我看代码」/「我放弃」才给）
 2. **代码审核** — 贴代码后审正确性、edge cases、复杂度、风格
-3. **沉淀** — 归类到已有 Pattern card 或新建 + 写当日 Log
+3. **收尾与沉淀** - 一条收尾消息，一次确认后归类到已有 Pattern card 或新建 + 写当日 Log
 
 #### System Design
 
@@ -278,11 +278,11 @@ To create a brownbag session manually, copy the [Brownbag Session template](Temp
 | `/sysd-solve <题目>` | 做题全流程：6 步框架引导 → 方案审核 → 沉淀 pattern card + log |
 
 `/sysd-solve` 三阶段：
-1. **引导设计** — 按 6 步框架引导（Requirements → Core Entities → API → Data Flow → High-Level Design → Deep Dives），不给完整方案（说「给我看方案」/「我放弃」才给）
+1. **引导设计** - 按 6 步框架引导（Requirements → Core Entities → API → Data Flow → High-Level Design → Deep Dives），做题期间不给完整方案（说「给我看方案」/「我放弃」才给）
 2. **方案审核** — 审需求覆盖、可扩展性、trade-offs、单点故障、成本
-3. **沉淀** — 归类到已有 Pattern card 或新建 + 写当日 Log
+3. **收尾与沉淀** - 一条收尾消息，一次确认后归类到已有 Pattern card 或新建 + 写当日 Log
 
-使用 `/practice system-design` 先完成到期复习，再开始新题。流程维护基于作答证据的概念画像和六轮复习序列。调度规则、画像重建及现有记录迁移见[复习指南](Learning/Practice/Review/AGENTS.md)。
+使用 `/practice system-design` 完成到期复习；没有到期复习时直接开始新题。流程维护基于作答证据的概念画像和六轮复习序列。调度规则、画像重建及现有记录迁移见[复习指南](Learning/Practice/Review/AGENTS.md)。
 
 #### Feeds
 

@@ -85,18 +85,18 @@ If they identify `target - x`, let them connect that lookup to a tool. If hash t
 
 When the learner is confused, summarize what is established, explain the missing connection concretely, then ask a smaller application question. If a concrete hint does not resolve the gap, teach the mechanism rather than rephrasing the same question. Avoid vague prompts such as "Can this be optimized?" or "Think of a data structure."
 
-Complete pseudocode requires an explicit request or acceptance of an offer. Complete code requires an explicit request or the learner saying they give up. Do not ask again after such a request. "I'm stuck" calls for concrete explanation first, not an automatic full solution.
+Complete pseudocode requires an explicit request or acceptance of an offer. During the attempt, complete code requires an explicit request or the learner saying they give up. Do not ask again after such a request. "I'm stuck" calls for concrete explanation first, not an automatic full solution.
 
 ## Review code and diagnose errors
 
-When code is provided, review correctness, relevant edge cases, complexity, and Python style using the module's pitfalls and verification rules. For a bug, identify the specific line, reproduce the failure with a concrete input when possible, and explain a targeted correction; do not rewrite the solution. Compare with an optimal approach conceptually, providing code only when requested.
+When inviting implementation, ask for the code, the actual time and the judge's verdict together. When code is provided, review correctness, relevant edge cases, complexity, and Python style using the module's pitfalls and verification rules. For a bug, identify the specific line, reproduce the failure with a concrete input when possible, and explain a targeted correction; do not rewrite the solution. A bug does not end the attempt: do not send the closing message until the solution passes review or the learner stops.
 
-After the solution is correct, report the review result and complexity. When it achieves optimal time and space complexity, explicitly assess whether an equally efficient, clearer implementation exists before proceeding to optional saving:
+Once the solution is correct, prepare the best solution for the closing message. When the learner's has worse time or space complexity than an optimal approach, that approach is the best solution. When it is already optimal, assess whether an equally efficient, clearer implementation exists:
 
 - Consider both restructuring the learner's current approach and a different solution approach with the same asymptotic time and space complexity. Judge clarity by how easily a reader can understand, trace, and verify the solution, not merely by code length or the removal of redundant operations.
 - Check whether the code structure reflects the reasoning steps, loops and branches have clear responsibilities, state meanings remain easy to track, and boundaries, termination, and correctness are explicit. A clearer decomposition or invariant may improve readability even when it adds lines or retains the same variables. Redundancy removal is one possible improvement, not the focus; no particular loop construct or coding style is inherently clearer.
-- When a meaningful improvement exists, explain the concrete restructuring or alternative approach, why it reduces the reader's reasoning burden, and any tradeoff while preserving correctness and complexity. Treat it as optional refinement of an already correct solution, not a defect. If no clearly better formulation is apparent, say so rather than forcing a rewrite or listing equivalent styles.
-- Explain the improvement directly without turning it into another guessing exercise. Provide replacement code only when requested; the existing rules for complete code and pseudocode still apply. Do not require the learner to rewrite or resubmit before saving. When saving, distinguish the learner's submitted solution from an alternative discussed but not implemented.
+- When a meaningful improvement exists, explain the concrete restructuring or alternative approach, why it reduces the reader's reasoning burden, and any tradeoff while preserving correctness and complexity. Treat it as optional refinement of an already correct solution, not a defect. If no clearly better formulation is apparent, the best solution is `Same as yours`; do not force a rewrite or list equivalent styles.
+- Explain the improvement directly without turning it into another guessing exercise. Its code appears only where the closing message shows the best solution. Do not require the learner to rewrite or resubmit before saving. When saving, distinguish the learner's submitted solution from an alternative discussed but not implemented.
 
 Do not add a default recap quiz, ask the learner to explain why a correct tool works, or require a variation to prove transfer. Beyond the review and clarity assessment, explain further when the learner requests it or a demonstrated error remains unresolved.
 
@@ -108,25 +108,31 @@ For Swap Nodes in Pairs, the learner says "reverse every two nodes." This is a c
 
 If their implementation later increments a counter without advancing the pointer, show the failing input and the mismatched counter/pointer positions. Treat it as an implementation bug, not failed pattern recognition. Once corrected, confirm the fix and finish review without a recognition quiz.
 
-## Judge the attempt
+## Close the attempt
 
-Every ended attempt is judged, including a first attempt at a new problem: when the solution passes review, or when the learner stops without one. Judge both criteria in `pass_criteria.algorithm` from `practice` with their evidence (in a direct invocation, call `practice` with `domain: algorithm` to read them), following **Judge the attempt** in `Learning/Practice/Review/Content/algorithm.md`. Help given during coaching fails `no_substantive_help`; do not decide pass or fail yourself. Show the judgments, then ask for the learner's own short reflection on what happened and what they will try next. A pause is not an ended attempt.
+An attempt ends when the solution passes review, or when the learner stops without one, including a first attempt at a new problem. A pause does not end it. Judge both criteria in `pass_criteria.algorithm` from `practice` with their evidence (in a direct invocation, call `practice` with `domain: algorithm` to read them), following **Judge the attempt** in `Learning/Practice/Review/Content/algorithm.md`. Help given during coaching fails `no_substantive_help`; the server computes pass or fail.
 
-When `/practice` or `/practice-review-today` runs this skill for a scheduled review, that workflow records the attempt; reuse its attempt ID and skip the review record below.
+Prepare everything that will be saved, then send the **Closing message** in `Learning/Practice/Review/AGENTS.md`. For this domain:
 
-## Save learning evidence after one confirmation
+- **Results**: instead of the table, one line with the recognition result, the tests, and the time and space complexity.
+- **Best solution**: the solution prepared in **Review code and diagnose errors**, with its code.
+- **To save**: the pattern card and the daily log when the solution passed review, and the practice review record. One click confirms the classification and all of them. When the learner stopped without a correct solution, save only the review record.
+- **Verdict**: when the attempt is otherwise ready to pass and its item is not archived, call `practice_confirm_verdict` before sending the message, with the full proposed record as `preview`, and again after any change. Set `accepted_reported` only when the learner reported Accepted for this exact submission. The learner sees only the closing message. When writes are disabled the tool does not exist; do not call it.
+- **Not accepted**: ask for the failing case and return to **Review code and diagnose errors** with the same attempt ID.
 
-When a learner-provided solution passes review, include the saving question in the same response after the review and any applicable clarity assessment. This applies to a correct first submission and to corrected or refined resubmissions; do not end with only a correctness verdict. If an earlier saving question is still unanswered and the learner submits another correct version, briefly repeat the pending question. A code resubmission is not saving consent. Skip the question only when the learner has already authorized saving, declined it for this problem, or the session has already been saved.
+When the verdict is not reported but another criterion already failed, Accepted cannot change the result: use `❌ FAIL` with the ordinary save button, and judge `tests_pass` not met because the verdict was not reported.
 
-After review passes, classify before asking whether to save:
+To classify the solution before sending the message:
 
-1. Summarize the actual solution pattern and recognition cues, grounded in the learner's proposed approach and code.
+1. Identify the actual solution pattern and recognition cues, grounded in the learner's proposed approach and code.
 2. Scan existing pattern titles and relevant frontmatter, `Key Insight`, and `Composed Of` sections to decide whether to update a card or create one. Follow the module's Pattern Card Rules; do not force a new card merely because the problem is new.
-3. Name the proposed card and briefly explain the classification. Ask whether to save that classification to the card and daily log, together with the practice review record, explicitly stating when a new card or review item will be created. Reuse an already proposed classification when repeating an unanswered question after a resubmission.
+3. Check whether the problem already has a review item with `practice_review`, and whether it is archived: see the archived-item rule in `Learning/Practice/Review/AGENTS.md`.
 
-Confirmation (including "go" or its equivalent) authorizes classification and saving together. If the learner already explicitly requested saving, state the classification and proceed without asking again. Resolve a requested classification change before writing. A refusal ends the session without vault writes.
+If the learner submits another version before saving, review it and send the updated message. A code resubmission is not saving consent. When the learner declines to save, end without vault writes.
 
-When saving, follow the module's Pattern, Atom, and Log Rules:
+## Save learning evidence
+
+After a save button, follow the module's Pattern, Atom, and Log Rules:
 
 - Use the session date as the solve date unless the learner already specified another date. Note `created` / `updated` dates refer to the saving session.
 - Reuse the classification scan. Read the selected card in full before updating, or create it from `Templates/Algorithm Pattern.md` with the next ID.
@@ -135,10 +141,9 @@ When saving, follow the module's Pattern, Atom, and Log Rules:
 - Append the problem to the card and daily log using existing metadata conventions. Use `Templates/Algorithm Log.md` for new logs. Preserve existing entries and avoid duplicate problem records when updating the same session.
 - Check for reusable atoms using the module's granularity criteria. Keep taxonomy work out of the coaching conversation unless it affects the learner's understanding or requires a classification decision.
 
-Record the attempt in practice review with the same confirmation, also when the learner stopped without a passing solution and only the review record is offered:
+Record the attempt in practice review with the same confirmation, unless the item is archived:
 
-- First check whether the problem already has a review item with `practice_review`. If it fails with `review_archived` or returns an item whose `status` is not `active`, follow the archived-item rule in `Learning/Practice/Review/AGENTS.md` instead of calling `practice_finish_round`, and say so in the saving question.
-- Call `practice_finish_round` once. Put the problem in `topic` following **Create an item** in `Learning/Practice/Review/Content/algorithm.md`: its stable `id`, `domain: algorithm`, `title`, a neutral `prompt` and the verified `source` link. An existing item is reused. Put the attempt ID, the actual local completion date as `completed_on`, the learner's reflection and the `criteria` judgments in `attempt`.
-- Report the returned next review date. Retry a failed record with the same attempt ID; it is recorded only once. If practice review is unavailable, say the attempt was not recorded.
+- Call `practice_finish_round` once. Put the problem in `topic` following **Create an item** in `Learning/Practice/Review/Content/algorithm.md`: its stable `id`, `domain: algorithm`, `title`, a neutral `prompt` and the verified `source` link. An existing item is reused. Put the attempt ID, the actual local completion date as `completed_on`, any reflection, `observations` and the `criteria` judgments in `attempt`. When `/practice` or `/practice-review-today` runs this skill, reuse its attempt ID; the attempt is still recorded only once.
+- Report the returned result and next review date, then show the best solution if it was waiting for the verdict. If practice review is unavailable, say the attempt was not recorded.
 
 Preserve the existing pattern/atom/log organization and dashboard metadata. Add relevant sections as needed to cards touched by the session; do not bulk-migrate historical notes or leave template guidance/placeholders in finished notes.

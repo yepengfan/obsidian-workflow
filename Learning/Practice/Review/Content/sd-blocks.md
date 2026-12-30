@@ -9,7 +9,7 @@
 
 ## Reflect after the attempt
 
-Choose one question about this review and ask the learner to answer in English.
+When the learner chooses `Add a reflection`, choose one question about this review and ask the learner to answer in English.
 
 - Which point did the scenario hinge on? What made it hard or easy to apply here?
 - Which part of your drawing would fail first under more load or a component failure?
