@@ -37,7 +37,7 @@ The shared shell is presentation only. Copy actions explicitly copy an agent com
 
 Only generic dashboard wrappers are tracked in the Essays and Work directories. Their records, projects and session folders remain ignored. `Tasks/Board.md` contains private records and remains ignored; mirror its wrapper in `Templates/Task Board.md`. The Home wrapper is mirrored in its reference template with dated design decisions.
 
-Do not edit plugin-synced Matter, Instapaper, WeRead or Apple Books highlights, or the tool-written `Reader-Highlights/` files. The dashboards only read those sources. Books count chapter understanding only when the progress tracker says `done`, independently of the reading percentage. Archived plans and review items remain available through their filters/history.
+Do not edit plugin-synced Matter, Instapaper, WeRead or Apple Books highlights, or the tool-written `Reading-Notes/` files. The dashboards only read those sources. Books count chapter understanding only when the progress tracker says `done`, independently of the reading percentage. Archived plans and review items remain available through their filters/history.
 
 Dataview custom views execute in an isolated scope. Import Obsidian APIs in the Markdown wrapper and inject them through `input`. For the synchronous shared shell, pass a mutable object to `dv.view("scripts/dashboard/ui", shared)` and use `shared.ui` afterward. Avoid a top-level asynchronous step in shell initialization: the installed Dataview release does not return the generated async wrapper's promise.
 
