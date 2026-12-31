@@ -243,7 +243,7 @@ Derive statuses from progress.md, the canvas reconciliation in **Resume a sessio
 
 **Step 6: choose and ask the deep dives**
 
-`deep_dives` in the outline result lists the breakdown's own deep dives in asking order, based on earlier rounds. A problem's deep dives are covered over several rounds, at most three per round.
+`deep_dives` in the outline result lists the breakdown's own deep dives, already in the **Asking order** of `Learning/Practice/Review/AGENTS.md`. A problem's deep dives are covered over several rounds, at most three per round.
 
 - **Select.** Take the first three, or all of them when there are fewer. Do not skip or swap one. Read its section in the breakdown for what a sound answer shows.
 - **Ask.** Ask them one at a time, in that order. Give each a neutral scenario: the situation, its scale or failure, and what to explain. Name no technique and do not quote the title. State any requirement the scenario needs that the learner's scope lacks. Assess the mechanism, a relevant failure and the essential tradeoff. A deep dive the learner has already answered earlier in the attempt counts as asked, with that evidence; do not ask it again or replace it.

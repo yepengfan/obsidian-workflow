@@ -191,13 +191,13 @@ The Obsidian workspace MCP server is the only implementation of scheduling, both
 | --- | --- |
 | `practice` | Check that a module can be reviewed and return the schedule rule, its workflow, time limit, pass criteria and entry instructions. `time_limits`, `pass_criteria` and `placement_intervals` are keyed by domain, also for a single-domain call: `time_limits["system-design"]`, `pass_criteria.algorithm`. Without a domain it lists every module with the reason any is unavailable. For `sd-blocks` it also returns `blocks`, every block of the map with its item. |
 | `practice_reviews` | One domain's `overdue`, `today`, `unstarted`, and `upcoming` lists, already ordered by date and stable ID. |
-| `practice_review` | One item's prompt, source and scheduling metadata, without its history. Read the note after the attempt when comparing past evidence. An SD Blocks item also returns its `block` with the points ordered for rotation. |
+| `practice_review` | One item's prompt, source and scheduling metadata, without its history. Read the note after the attempt when comparing past evidence. An SD Blocks item also returns its `block` with the points in **Asking order**. |
 | `practice_add_review` | Register `id`, `domain`, `title`, and `prompt`, with optional `source`, `review_focus`, and `concept_ids`. An existing item is returned unchanged with `created: false`. |
 | `practice_finish_round` | Confirmed completion in every enrolled module: ensure the item exists, record the attempt and verify its schedule. Pass the System Design `progress_path` to close its session. |
 | `practice_confirm_verdict` | Prepare an Algorithm save that is otherwise ready to pass. algo-solve **Close the attempt** owns its use. It does not exist when writes are disabled. |
 | `practice_record_review` | Record one ended attempt on an existing item. |
 | `practice_block_template` | A fresh SD Blocks review canvas showing the scenario, at `Blocks/Reviews/<block>/`. |
-| `practice_design_outline` | System Design follow-ups for an item `id`, or for `concept_ids` before registration. With `problem`, also the problem's `deep_dives` in asking order. |
+| `practice_design_outline` | System Design follow-ups for an item `id`, or for `concept_ids` before registration. With `problem`, also the problem's `deep_dives` in **Asking order**. |
 | `practice_design_preflight` | A System Design problem's core and supporting blocks with their SD Blocks reviews and gaps, by `problem` id or `breakdown` title. |
 | `practice_rebuild_design_profile` | Rebuild `Learning/Practice/System-Design/Profile.md` from session assessments. |
 
@@ -209,4 +209,14 @@ Each observation has `observation_id`, `concept_id`, `performance` (`mastered`, 
 
 Observations are deduplicated by `observation_id`; conflicting copies fail instead of overwriting evidence. The latest dated, ordered learner answer determines the current conclusion; `uncovered` does not replace an evidenced answer. Earlier observations and contrary evidence remain available. An error is repeated only when it occurs in two distinct attempts. A failed profile rebuild preserves the existing profile; retry `practice_finish_round` with the same attempt ID and confirmed payload without advancing another round.
 
-`practice_design_outline` returns this problem's concepts first, then in-scope weak or uncovered follow-ups and mastered-concept spot-checks. Follow-ups cite saved evidence when available; a concept without learner evidence receives a first diagnostic question. Save the same `concept_ids` on the item during registration. With `problem`, the id of the Problems row, it also returns `deep_dives`: one `{id, title, asked, last_result, last_asked}` per numbered deep dive in the problem's breakdown, never-asked first, then last answered weak, then partial, then least recently asked. The list is empty when the breakdown has none. sysd-solve **Step 6** owns how a round uses the list.
+`practice_design_outline` returns this problem's concepts first, then in-scope weak or uncovered follow-ups and mastered-concept spot-checks. Follow-ups cite saved evidence when available; a concept without learner evidence receives a first diagnostic question. Save the same `concept_ids` on the item during registration. With `problem`, the id of the Problems row, it also returns `deep_dives`: one `{id, title, asked, last_result, last_asked}` per numbered deep dive in the problem's breakdown, in **Asking order**. The list is empty when the breakdown has none. sysd-solve **Step 6** owns how a round uses the list.
+
+### Asking order
+
+The server returns an SD Blocks item's points and a problem's `deep_dives` in the order a round should ask them:
+
+1. Never asked, in the order of the source note.
+2. Last answered `weak`, then last answered `partial`; within each, least recently asked first.
+3. Last answered `mastered`: fewest `mastered` results first, then least recently asked.
+
+Remaining ties keep the order of the source note. Only `mastered` results count in group 3, so earlier `partial` or `weak` answers do not push an entry back. Use the order as returned; never sort or count by hand.
