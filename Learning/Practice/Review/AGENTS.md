@@ -18,7 +18,7 @@ Use `algorithm`, `system-design` or `sd-blocks` for the domain. The selected wor
 
 ## What the learner must read
 
-A client may hide text written before a tool call or a choice popup in the same turn. So whatever the learner has to read goes at the very end of the turn, as the final reply, with no tool call after it. Open a choice popup only where its own question and choices hold everything the learner needs, such as choosing a domain.
+A client may hide text written before a tool call or a choice popup in the same turn. So whatever the learner has to read goes at the very end of the turn, as the final reply, with no tool call after it. Open a choice popup only where its own question and choices hold everything the learner needs, such as choosing a domain. An SD Blocks primer keeps its own teaching order.
 
 ## Interactive entry
 

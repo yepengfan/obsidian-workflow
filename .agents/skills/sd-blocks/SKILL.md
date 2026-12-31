@@ -51,7 +51,7 @@ A primer teaches a block the learner has never studied. Teach first, demonstrate
    4. **Ask.** Only now ask a question, on new values, following **Question visual**. Ask about the mechanism or the tradeoff, not about counting steps.
    5. **Restate.** Ask the learner to explain the point in their own words.
 
-   The explanation is a short passage. Put it in the turn's final reply with the table and the takeaway, below the demonstration, which waits for Play; ask the question in a later turn. The definitions go inside the visual, above the drawing, as short labels. Beside a visual, keep other text to a sentence or two. Do not teach a point with text alone.
+   The explanation is a short passage before the visual. The definitions go inside the visual, above the drawing, as short labels. Beside a visual, keep other text to a sentence or two. Do not teach a point with text alone.
 
    Aim for about 20 minutes. At 20 minutes, finish the current point, then ask whether to continue now or learn the rest next time. Never shorten a point to save time. If the learner stops before the drawing check, save nothing, and list the points taught and the points still to teach. The block keeps `item: null`, so next time the learner names it and says which points they have covered, and the primer teaches the rest before the drawing check.
 3. End with a short drawing check on two of the points, following **Review** steps 2 to 4. Use a new scenario and do not show the teaching visuals again.
