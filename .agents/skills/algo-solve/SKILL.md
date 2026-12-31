@@ -118,6 +118,7 @@ Prepare everything that will be saved, then send the **Closing message** in `Lea
 - **Best solution**: the solution prepared in **Review code and diagnose errors**, with its code.
 - **To save**: the pattern card and the daily log when the solution passed review, and the practice review record. One save reply confirms the classification and all of them. When the learner stopped without a correct solution, save only the review record.
 - **Verdict**: when the attempt is otherwise ready to pass and its item is not archived, call `practice_confirm_verdict` before sending the message, with the full proposed record as `preview`, and again after any change. For a source without an online judge, skip this call. Set `accepted_reported` only when the learner reported Accepted for this exact submission. The learner sees only the closing message. When writes are disabled the tool does not exist; do not call it.
+- **Verdict on the card**: with the **Closeout card**, do not call `practice_confirm_verdict`. When the attempt is otherwise ready to pass, archived or not, send `verdict`: `accepted` when the learner reported Accepted for this exact submission, `no_judge` for a source without an online judge, and otherwise `awaiting`, with `tests_pass` judged met on that condition. Omit `verdict` when the attempt already fails.
 - **Not accepted**: ask for the failing case and return to **Review code and diagnose errors** with the same attempt ID.
 
 For a source without an online judge there is no verdict to report: judge `tests_pass` from the examples, as the content file says, and use the ordinary headings and `save`. For one with a judge, when the verdict is not reported but another criterion already failed, Accepted cannot change the result: use `❌ FAIL` with the ordinary `save`, and judge `tests_pass` not met because the verdict was not reported.
@@ -132,7 +133,7 @@ If the learner submits another version before saving, review it and send the upd
 
 ## Save learning evidence
 
-After a save reply, follow the module's Pattern, Atom, and Log Rules:
+After a save reply, follow the module's Pattern, Atom, and Log Rules. With the **Closeout card**, follow them before the call and send the pattern card, atoms and log as `notes`:
 
 - Use the session date as the solve date unless the learner already specified another date. Note `created` / `updated` dates refer to the saving session.
 - Reuse the classification scan. Read the selected card in full before updating, or create it from `Templates/Algorithm Pattern.md` with the next ID.
@@ -141,7 +142,7 @@ After a save reply, follow the module's Pattern, Atom, and Log Rules:
 - Append the problem to the card and daily log using existing metadata conventions. Use `Templates/Algorithm Log.md` for new logs. Preserve existing entries and avoid duplicate problem records when updating the same session.
 - Check for reusable atoms using the module's granularity criteria. Keep taxonomy work out of the coaching conversation unless it affects the learner's understanding or requires a classification decision.
 
-Record the attempt in practice review with the same confirmation, unless the item is archived:
+In the text flow, record the attempt in practice review with the same confirmation, unless the item is archived:
 
 - Call `practice_finish_round` once. Put the problem in `topic` following **Create an item** in `Learning/Practice/Review/Content/algorithm.md`: its stable `id`, `domain: algorithm`, `title`, a neutral `prompt` and the verified `source` link. An existing item is reused. Put the attempt ID, the actual local completion date as `completed_on`, any reflection, `observations` and the `criteria` judgments in `attempt`. When `/practice` or `/practice-review-today` runs this skill, reuse its attempt ID; the attempt is still recorded only once.
 - Report as **What is saved** in `Learning/Practice/Review/AGENTS.md` describes. If practice review is unavailable, say the attempt was not recorded.

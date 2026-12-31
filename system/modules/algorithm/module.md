@@ -5,7 +5,7 @@ type: knowledge
 status: active
 enabled: true
 created: 2026-05-07
-updated: 2026-12-31
+updated: 2027-01-01
 depends_on: [dashboard, practice-review]
 requires:
   cli: [claude]
