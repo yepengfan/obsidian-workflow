@@ -71,7 +71,7 @@ Connect the Obsidian workspace MCP server to your agent client. It is deployed f
 ## Quick Start
 
 1. Run `/practice` and choose Algorithm, System Design or SD Blocks.
-2. Complete that domain's overdue and due items in date order. Each attempt ends with one closing message: results, what to fix, the best solution when it applies, and what will be saved. `Save & continue` saves it and starts the next item.
+2. Complete that domain's overdue and due items in date order. Each attempt ends with one closing message: results, what to fix, the best solution when it applies, and what will be saved. Reply `save` to save it, then `next` to start the next item.
 3. After the last due review, practice stops. When nothing was due at the start, it goes straight to a new problem in the domain's normal workflow. Algorithm practice uses `algo-solve` to request a new problem number or title.
 
 Register a problem directly with `/practice-review-add algorithm 1071`. View the queue with `/practice-review-today`. Algorithm review prompts include direct LeetCode links; solve independently on the site and return with code, actual time and the judge's verdict.

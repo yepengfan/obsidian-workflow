@@ -24,7 +24,7 @@ The server passes the attempt only when both are met.
 
 ## Reflect after the attempt
 
-When the learner chooses `Add a reflection`, choose one question from the actual code and process, and ask the learner for their own observation in English.
+When the learner replies `reflection`, choose one question from the actual code and process, and ask the learner for their own observation in English.
 
 - Where did you first get stuck: understanding the prompt, recognizing the structure, choosing a tool, or implementing it? Which constraint did you notice then?
 - Which example or boundary first exposed an error? What check will you make after coding next time?

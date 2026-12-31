@@ -16,17 +16,21 @@ Use `algorithm`, `system-design` or `sd-blocks` for the domain. The selected wor
 - When a reply is unclear, identify the ambiguous phrase and ask a focused question about what they mean. For example, if "calculate directly in the array" could mean building a result list or modifying the input, ask which they intend. Wait for clarification before assessing that claim or recording that reflection; do not infer their intent or silently replace it with a polished interpretation.
 - Accept concise, clear English without requiring extra justification or a grammar exercise. Keep clarification neutral during independent attempts. Language clarification alone is not substantive solution help; record any actual problem-solving assistance separately in the assessment.
 
+## What the learner must read
+
+A client may hide text written before a tool call or a choice popup in the same turn. So whatever the learner has to read goes at the very end of the turn, as the final reply, with no tool call after it. Open a choice popup only where its own question and choices hold everything the learner needs, such as choosing a domain.
+
 ## Interactive entry
 
 `/practice` selects a domain and completes its due reviews. When none are due, it starts a new problem. Use the client's choices when available and honor a domain already supplied in the request or current conversation. The entry has no practice/Review mode menu.
 
-Call `practice_reviews` for the selected domain and use its `overdue` and `today` items, ordered by next review date and stable ID. Show the review order and start the first item directly. Each review uses its domain’s attempt format, then the **Closing message**. After `Save & continue`, refresh the queue and start the next due item. A paused or unsaved attempt stays on the current item. `upcoming` and `unstarted` items are outside this due-review sequence.
+Call `practice_reviews` for the selected domain and use its `overdue` and `today` items, ordered by next review date and stable ID. Start the first item directly, and give the review order in the same final reply. Each review uses its domain’s attempt format, then the **Closing message**. After the save report, a reply of `next` refreshes the queue and starts the next due item. A paused or unsaved attempt stays on the current item. `upcoming` and `unstarted` items are outside this due-review sequence.
 
 Reviews and new practice never run into each other:
 
 - **Nothing was due at the start**: enter the selected domain's workflow for a new problem. Without a topic, ask for a new problem or interview question through that workflow's topic-input step; do not reuse the last reviewed topic or automatically restore an unrelated WIP session.
-- **After the last due review**: say that the domain's due reviews are done and stop. When the learner named a new problem in the original request, offer it by name and wait.
-- **After new practice**: stop, without starting a review. Blocks triaged in the sysd-solve **Pre-problem check** still return to the problem the learner chose.
+- **After the last due review**: say in the save report that the domain's due reviews are done, and stop. When the learner named a new problem in the original request, offer it by name and wait.
+- **After new practice**: stop, without starting a review. Blocks triaged in the sysd-solve **Pre-problem check** still return to the problem the learner chose, after a reply of `next`.
 
 Honor an explicit request to continue, pause, stop or change direction. The domain workflow owns initialization, guidance, assessment and domain-specific saving.
 
@@ -68,7 +72,7 @@ An active item is overdue when its next date is earlier than today. An item is d
 
 ## Closing message
 
-When a graded attempt ends, or an SD Blocks round ends that cannot be graded, send one message, then open the client's native choice tool straight away. It is both the feedback and the save preview: send no separate debrief, reflection question or second preview. Parts, in this order:
+When a graded attempt ends, or an SD Blocks round ends that cannot be graded, send one message as the final reply and end the turn. Never open a choice tool in that turn. The message is both the feedback and the save preview: send no separate debrief, reflection question or second preview. Parts, in this order:
 
 1. **Heading**: result, title and next review date (or that a pass archives the item), worked out from **Schedule** and the item's stage. It is the expected result; the server decides.
 2. **Results table**: one row per item, `✅ Mastered`, `⚠️ Partial` or `❌ Weak`. Say what the learner showed only for partial or weak. The domain skill names the rows.
@@ -76,6 +80,7 @@ When a graded attempt ends, or an SD Blocks round ends that cannot be graded, se
 4. **⚠️ Fix next time**: one short line per gap, saying what to do differently, without repeating the table. Leave it out when there are no gaps.
 5. **💡 Best solution**: only when **When to show the best solution** says so.
 6. **📝 To save**: one line naming everything that will be written, and whether each card or item is new or updated.
+7. **Replies**: one last line with the short replies that apply, from **Replies** below.
 
 For example, in a review with more items due:
 
@@ -96,9 +101,9 @@ No help ✅ · Time ✅ 18/20 min · All points answered ❌ one partial
 <drawing or code, where the learner's differs, source>
 
 **📝 To save**: review canvas (new), review record (updated)
-```
 
-Buttons: `Save & continue`, `Add a reflection`, `Request changes`.
+Reply `save`, `reflection` or `change`.
+```
 
 ### Headings
 
@@ -108,7 +113,7 @@ Use the first row that applies:
 | --- | --- | --- |
 | SD Blocks, a selected point not assessed | `⏸ NOT GRADED` | Do not show it |
 | Finished SD Blocks primer | `📘 LEARNED` | Show it |
-| Algorithm with an online judge, every other criterion met, verdict not reported | `⏳ PASS once Accepted` | Show it after the save succeeds, before the next item |
+| Algorithm with an online judge, every other criterion met, verdict not reported | `⏳ PASS once Accepted` | Show it in the save report, once the save succeeds |
 | A criterion not met | `❌ FAIL` | See the next section |
 | Every criterion met | `✅ PASS` | Show it |
 
@@ -124,7 +129,7 @@ After a `❌ FAIL`, show it when the learner finished their own answer. Otherwis
 | System Design | All six steps were completed, whatever failed | The learner stopped before completing the six steps |
 | Algorithm | The learner has a correct solution and failed another criterion | The learner stopped without a correct solution |
 
-If the learner asked for and got the full solution during the attempt, also by giving up, show it in every case. Asking only to stop or finish is not such a request. When it is held back, a **Fix next time** line may name the one missing idea, but nothing in the message gives the full design or code. After `Show best solution`, show it in full, then offer the other buttons again.
+If the learner asked for and got the full solution during the attempt, also by giving up, show it in every case. Asking only to stop or finish is not such a request. When it is held back, a **Fix next time** line may name the one missing idea, but nothing in the message gives the full design or code. After `show solution`, show it in full, then give the other replies again.
 
 What it contains:
 
@@ -133,29 +138,29 @@ What it contains:
 - Name the source, and say which parts are your own judgment because no source covers them.
 - Cover only what was assessed. Do not restate the learner's solution or the gaps already listed. It never changes a result.
 
-### Buttons
+### Replies
 
-At most four, the limit of a native choice tool. Without one, accept a short text reply.
-
-| Button | When |
+| Reply | When |
 | --- | --- |
-| `Save & continue` | In a review sequence with more due items left |
-| `Save` | In new practice, after the last due review, or for a single selected review |
-| `Accepted - save & continue` or `Accepted - save`, and `Not accepted` | Under `⏳ PASS once Accepted`, instead of the save button, by the same rule |
-| `Show best solution` | It is held back |
-| `Add a reflection` | Every graded attempt that will have a review record |
-| `Request changes` | Every graded attempt |
+| `save` | Every graded attempt, unless the next row or a special case replaces it |
+| `accepted, save` and `not accepted` | Under `⏳ PASS once Accepted`, instead of `save` |
+| `show solution` | The best solution is held back |
+| `reflection` | Every graded attempt that will have a review record |
+| `change` | Every graded attempt |
 
-- Apart from System Design step autosave, nothing is written before the learner clicks a save button. Saving without a reflection skips it.
-- `Accepted - save` reports the verdict and confirms the save in one click. A text reply must say both. `Not accepted` saves nothing: the attempt stays open and code review goes on with the same attempt ID.
-- After `Add a reflection`, ask one question from `Content/<domain>.md`. After a reflection or a change, send the updated message with its buttons.
+- Accept any clear equivalent. One save reply confirms every write named in **To save**: ask for no second confirmation.
+- Apart from System Design step autosave, nothing is written before a save reply. Saving without a reflection skips it.
+- `accepted, save` reports the verdict and confirms the save together. When a reply gives only one of the two, ask for the other. `not accepted` saves nothing: the attempt stays open and code review goes on with the same attempt ID.
+- After `reflection`, ask one question from `Content/<domain>.md`. After a reflection or a change, send the updated message with its replies.
+- The answer to `show solution` and every updated message end their turn like the first message.
 
 ### What is saved
 
 - The saved record stays complete: attempt ID, paths, scenario or submission, evidence for every point and criterion, and sources. Do not show these in the message, but show them, or any file's full text, when the learner asks.
 - `observations` holds **Fix next time** as shown, plus the best solution in full with its sources when it was shown before saving. When it was held back and not opened, save the note `Best solution not viewed` instead. Under `⏳ PASS once Accepted`, save the note `Best solution shown after saving`.
-- After saving, report the server's result, the next review date or archiving, and for System Design the SD Blocks reviews that `block_signals` moved. For a primer, report only `📘 LEARNED`, that it is saved, and the next review date. Then show the **Coverage tables**.
-- After a failed or partial save, stay on this attempt, report what was and was not saved, and retry only the missing write with the original attempt ID and date.
+- After saving, send one save report as the turn's final reply: the server's result, the next review date or archiving, and for System Design the SD Blocks reviews that `block_signals` moved. For a primer, report only `📘 LEARNED`, that it is saved, and the next review date. Below it, show the **Coverage tables**, or the best solution that waited for the verdict.
+- When more reviews are due, or a **Pre-problem check** triage still has blocks or its problem to go on to, end the save report by naming what comes next and saying to reply `next`. Take the next review from the queue already read: do not refresh it, open a canvas or start the next item in that turn.
+- After a failed or partial save, stay on this attempt and report what was and was not saved, without offering `next`. Say to reply `retry`, which retries only the missing write with the original attempt ID and date.
 
 ### Coverage tables
 
@@ -178,10 +183,10 @@ Once a graded SD Blocks or System Design round and all its files are saved, show
 
 ### Special cases
 
-- **Canvas unavailable**: **To save** says "record only, no canvas", and the button is `Save record` or `Save record & continue`. Never offer to save a canvas that is not available.
-- **Archived item**: the heading says "archived, not scheduled" instead of a date. Do not offer a review record; the save button covers only the other files, and is left out when there are none.
-- **Writes disabled**: say that nothing will be saved, and leave out the save button. Under `⏳ PASS once Accepted`, offer `Accepted` instead, and show the best solution after it.
-- **`⏸ NOT GRADED`**: the heading says the next review is unchanged, and the table marks the open points `➖ Not assessed`, the only case with this fourth state. Leave out the criteria line. Do not call `practice_finish_round`. The only buttons are `Save canvas`, when the canvas is available, and `Finish without saving`. Then stop: the item keeps its due date, and a block without an item stays without one.
+- **Canvas unavailable**: **To save** says "record only, no canvas", and the reply is `save record`. Never offer to save a canvas that is not available.
+- **Archived item**: the heading says "archived, not scheduled" instead of a date. Do not offer a review record; `save` covers only the other files, and is left out when there are none.
+- **Writes disabled**: say that nothing will be saved, and leave out `save`. Under `⏳ PASS once Accepted`, offer `accepted` instead of `accepted, save`, and show the best solution after it.
+- **`⏸ NOT GRADED`**: the heading says the next review is unchanged, and the table marks the open points `➖ Not assessed`, the only case with this fourth state. Leave out the criteria line. Do not call `practice_finish_round`. The only replies are `save canvas`, when the canvas is available, and `finish without saving`. Then stop: the item keeps its due date, and a block without an item stays without one.
 
 ## MCP tools
 

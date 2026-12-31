@@ -51,7 +51,7 @@ A primer teaches a block the learner has never studied. Teach first, demonstrate
    4. **Ask.** Only now ask a question, on new values, following **Question visual**. Ask about the mechanism or the tradeoff, not about counting steps.
    5. **Restate.** Ask the learner to explain the point in their own words.
 
-   The explanation is a short passage before the visual. The definitions go inside the visual, above the drawing, as short labels. Beside a visual, keep other text to a sentence or two. Do not teach a point with text alone.
+   The explanation is a short passage. Put it in the turn's final reply with the table and the takeaway, below the demonstration, which waits for Play; ask the question in a later turn. The definitions go inside the visual, above the drawing, as short labels. Beside a visual, keep other text to a sentence or two. Do not teach a point with text alone.
 
    Aim for about 20 minutes. At 20 minutes, finish the current point, then ask whether to continue now or learn the rest next time. Never shorten a point to save time. If the learner stops before the drawing check, save nothing, and list the points taught and the points still to teach. The block keeps `item: null`, so next time the learner names it and says which points they have covered, and the primer teaches the rest before the drawing check.
 3. End with a short drawing check on two of the points, following **Review** steps 2 to 4. Use a new scenario and do not show the teaching visuals again.
@@ -129,6 +129,6 @@ The server computes pass or fail.
 ## Close and save
 
 1. Send the **Closing message** in `Learning/Practice/Review/AGENTS.md`. The table has one row per examined point. Take the best solution from the block's article, or from another block's article when that fits better.
-2. After a save button, save the canvas, when it is available, with `practice_save_canvas` at the template's path, using a null revision.
+2. After a save reply, save the canvas, when it is available, with `practice_save_canvas` at the template's path, using a null revision.
 3. Unless the round is `⏸ NOT GRADED` or the item is archived, call `practice_finish_round`. Put `id: sdb-<block>`, `domain: sd-blocks`, the block's title and the prompt `Review the <title> building block in a fresh scenario.` in `topic`. Put the attempt ID, the actual local completion date, any reflection, `criteria`, `points` (one `{id, result, evidence}` per examined point; in a primer, only those of the drawing check), `observations` and the scenario as `submission` in `attempt`. Add `placement: true` only for a **Test me now** review from triage, of a block whose `item` was null, so it is always the item's first attempt.
-4. Report as **What is saved** in the same file describes. A passed placement starts at the stage that waits `placement_intervals["sd-blocks"]` days. Then continue or stop as its **Interactive entry** describes.
+4. Report as **What is saved** in the same file describes. A passed placement starts at the stage that waits `placement_intervals["sd-blocks"]` days. A later `next` continues as its **Interactive entry** describes.
