@@ -129,6 +129,6 @@ The server computes pass or fail.
 ## Close and save
 
 1. Send the **Closing message** in `Learning/Practice/Review/AGENTS.md`. The table has one row per examined point. Take the best solution from the block's article, or from another block's article when that fits better.
-2. After a save button, save the canvas, when it is available, with `practice_save_canvas` at the template's path, using a null revision.
+2. After a save reply, save the canvas, when it is available, with `practice_save_canvas` at the template's path, using a null revision.
 3. Unless the round is `⏸ NOT GRADED` or the item is archived, call `practice_finish_round`. Put `id: sdb-<block>`, `domain: sd-blocks`, the block's title and the prompt `Review the <title> building block in a fresh scenario.` in `topic`. Put the attempt ID, the actual local completion date, any reflection, `criteria`, `points` (one `{id, result, evidence}` per examined point; in a primer, only those of the drawing check), `observations` and the scenario as `submission` in `attempt`. Add `placement: true` only for a **Test me now** review from triage, of a block whose `item` was null, so it is always the item's first attempt.
-4. Report as **What is saved** in the same file describes. A passed placement starts at the stage that waits `placement_intervals["sd-blocks"]` days. Then continue or stop as its **Interactive entry** describes.
+4. Report as **What is saved** in the same file describes. A passed placement starts at the stage that waits `placement_intervals["sd-blocks"]` days. A later `next` continues as its **Interactive entry** describes.

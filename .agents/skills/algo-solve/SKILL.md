@@ -116,11 +116,11 @@ Prepare everything that will be saved, then send the **Closing message** in `Lea
 
 - **Results**: instead of the table, one line with the recognition result, the tests, and the time and space complexity.
 - **Best solution**: the solution prepared in **Review code and diagnose errors**, with its code.
-- **To save**: the pattern card and the daily log when the solution passed review, and the practice review record. One click confirms the classification and all of them. When the learner stopped without a correct solution, save only the review record.
+- **To save**: the pattern card and the daily log when the solution passed review, and the practice review record. One save reply confirms the classification and all of them. When the learner stopped without a correct solution, save only the review record.
 - **Verdict**: when the attempt is otherwise ready to pass and its item is not archived, call `practice_confirm_verdict` before sending the message, with the full proposed record as `preview`, and again after any change. For a source without an online judge, skip this call. Set `accepted_reported` only when the learner reported Accepted for this exact submission. The learner sees only the closing message. When writes are disabled the tool does not exist; do not call it.
 - **Not accepted**: ask for the failing case and return to **Review code and diagnose errors** with the same attempt ID.
 
-For a source without an online judge there is no verdict to report: judge `tests_pass` from the examples, as the content file says, and use the ordinary headings and save button. For one with a judge, when the verdict is not reported but another criterion already failed, Accepted cannot change the result: use `❌ FAIL` with the ordinary save button, and judge `tests_pass` not met because the verdict was not reported.
+For a source without an online judge there is no verdict to report: judge `tests_pass` from the examples, as the content file says, and use the ordinary headings and `save`. For one with a judge, when the verdict is not reported but another criterion already failed, Accepted cannot change the result: use `❌ FAIL` with the ordinary `save`, and judge `tests_pass` not met because the verdict was not reported.
 
 To classify the solution before sending the message:
 
@@ -132,7 +132,7 @@ If the learner submits another version before saving, review it and send the upd
 
 ## Save learning evidence
 
-After a save button, follow the module's Pattern, Atom, and Log Rules:
+After a save reply, follow the module's Pattern, Atom, and Log Rules:
 
 - Use the session date as the solve date unless the learner already specified another date. Note `created` / `updated` dates refer to the saving session.
 - Reuse the classification scan. Read the selected card in full before updating, or create it from `Templates/Algorithm Pattern.md` with the next ID.
@@ -144,6 +144,6 @@ After a save button, follow the module's Pattern, Atom, and Log Rules:
 Record the attempt in practice review with the same confirmation, unless the item is archived:
 
 - Call `practice_finish_round` once. Put the problem in `topic` following **Create an item** in `Learning/Practice/Review/Content/algorithm.md`: its stable `id`, `domain: algorithm`, `title`, a neutral `prompt` and the verified `source` link. An existing item is reused. Put the attempt ID, the actual local completion date as `completed_on`, any reflection, `observations` and the `criteria` judgments in `attempt`. When `/practice` or `/practice-review-today` runs this skill, reuse its attempt ID; the attempt is still recorded only once.
-- Report the returned result and next review date, then show the best solution if it was waiting for the verdict. If practice review is unavailable, say the attempt was not recorded.
+- Report as **What is saved** in `Learning/Practice/Review/AGENTS.md` describes. If practice review is unavailable, say the attempt was not recorded.
 
 Preserve the existing pattern/atom/log organization and dashboard metadata. Add relevant sections as needed to cards touched by the session; do not bulk-migrate historical notes or leave template guidance/placeholders in finished notes.

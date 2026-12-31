@@ -285,11 +285,11 @@ Before any feedback, reference comparison or preflight disclosure, privately che
 5. Prepare the Phase 3 files, starting with its classification, then send the **Closing message** in `Learning/Practice/Review/AGENTS.md`. For this domain:
    - **Results table**: one row per deep dive asked, including those of the fallback, and one per core block with learner evidence, or per concept when the problem has no row. Core blocks without evidence appear only as a count in the reason of the unmet criterion, such as "2 not assessed", without their names. Below the table give the coverage as a count only, such as "3 of 7 covered", counting every deep dive asked in this or an earlier recorded round. Leave the count out in the fallback.
    - **Best solution**: take it from the problem's breakdown and the related notes. Cover what was assessed this round, plus any problem that the exception in step 4 allows.
-   - **To save**: progress.md, the canvas, the review record, each pattern card with a few words on what is added to it, and the daily log. One click confirms the classification and all these files.
+   - **To save**: progress.md, the canvas, the review record, each pattern card with a few words on what is added to it, and the daily log. One save reply confirms the classification and all these files.
 
 ## Phase 3 - Save learning evidence
 
-Do step 1 before the closing message, and the rest after a save button.
+Do step 1 before the closing message, and the rest after a save reply.
 
 1. **Classify the patterns**:
    - Read the frontmatter of existing files under `Learning/Practice/System-Design/Patterns/`.
