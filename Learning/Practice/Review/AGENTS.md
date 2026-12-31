@@ -18,19 +18,19 @@ Use `algorithm`, `system-design` or `sd-blocks` for the domain. The selected wor
 
 ## What the learner must read
 
-A client may hide text written before a tool call or a choice popup in the same turn. So whatever the learner has to read goes at the very end of the turn, as the final reply, with no tool call after it. Open a choice popup only where its own question and choices hold everything the learner needs, such as choosing a domain. Only while teaching a point, an SD Blocks primer keeps its own order of text and visuals.
+A client may hide text written before a tool call or a choice popup in the same turn. So whatever the learner has to read goes at the very end of the turn, as the final reply, with no tool call after it. Open a choice popup only where its own question and choices hold everything the learner needs, such as choosing a domain. The **Closeout card** holds the result and its buttons together, so it may end a turn: write nothing the learner must read before that call. Only while teaching a point, an SD Blocks primer keeps its own order of text and visuals.
 
 ## Interactive entry
 
 `/practice` selects a domain and completes its due reviews. When none are due, it starts a new problem. Use the client's choices when available and honor a domain already supplied in the request or current conversation. The entry has no practice/Review mode menu.
 
-Call `practice_reviews` for the selected domain and use its `overdue` and `today` items, ordered by next review date and stable ID. Start the first item directly, and give the review order in the same final reply. Each review uses its domain’s attempt format, then the **Closing message**. After the save report, a reply of `next` refreshes the queue and starts the next due item. A paused or unsaved attempt stays on the current item. `upcoming` and `unstarted` items are outside this due-review sequence.
+Call `practice_reviews` for the selected domain and use its `overdue` and `today` items, ordered by next review date and stable ID. Start the first item directly, and give the review order in the same final reply. Each review uses its domain’s attempt format, then the **Closing message**. After the save report, a reply of `next` refreshes the queue and starts the next due item. After a card save, go on as **Closeout card** describes. A paused or unsaved attempt stays on the current item. `upcoming` and `unstarted` items are outside this due-review sequence.
 
 Reviews and new practice never run into each other:
 
 - **Nothing was due at the start**: enter the selected domain's workflow for a new problem. Without a topic, ask for a new problem or interview question through that workflow's topic-input step; do not reuse the last reviewed topic or automatically restore an unrelated WIP session.
-- **After the last due review**: say in the save report that the domain's due reviews are done, and stop. When the learner named a new problem in the original request, offer it by name and wait.
-- **After new practice**: stop, without starting a review. Blocks triaged in the sysd-solve **Pre-problem check** still return to the problem the learner chose, after a reply of `next`.
+- **After the last due review**: say in the save report, or in one line after a card save, that the domain's due reviews are done, and stop. When the learner named a new problem in the original request, offer it by name and wait.
+- **After new practice**: stop, without starting a review. Blocks triaged in the sysd-solve **Pre-problem check** still return to the problem the learner chose, after a reply of `next` or a card save.
 
 Honor an explicit request to continue, pause, stop or change direction. The domain workflow owns initialization, guidance, assessment and domain-specific saving.
 
@@ -72,7 +72,14 @@ An active item is overdue when its next date is earlier than today. An item is d
 
 ## Closing message
 
-When a graded attempt ends, or an SD Blocks round ends that cannot be graded, send one message as the final reply and end the turn. Never open a choice tool in that turn. The message is both the feedback and the save preview: send no separate debrief, reflection question or second preview. Parts, in this order:
+When a graded attempt ends, or an SD Blocks round ends that cannot be graded, show the closing message once and end the turn. Never open a choice tool in that turn. The message is both the feedback and the save preview: send no separate debrief, reflection question or second preview.
+
+Use one of two flows, never both at once:
+
+- **Card**, the default when `practice_closeout_preview` is available, writes are enabled and this client shows MCP Apps cards. Follow **Closeout card**. When you cannot tell whether the client shows cards, use this flow.
+- **Text** otherwise, without trying the card first. For example, a terminal session such as Claude Code has the tool but shows no card. Send the message as the final reply.
+
+Parts, in this order:
 
 1. **Heading**: result, title and next review date (or that a pass archives the item), worked out from **Schedule** and the item's stage. It is the expected result; the server decides.
 2. **Results table**: one row per item, `✅ Mastered`, `⚠️ Partial` or `❌ Weak`. Say what the learner showed only for partial or weak. The domain skill names the rows.
@@ -104,6 +111,27 @@ No help ✅ · Time ✅ 18/20 min · All points answered ❌ one partial
 
 Reply `save`, `reflection` or `change`.
 ```
+
+### Closeout card
+
+The rules for the parts, headings, best solution and special cases stay the same. The card's buttons replace **Replies**, and the card itself shows what **What is saved** would report.
+
+- **Preview.** Prepare every write first, including notes that a workflow writes only after a save reply. Then call `practice_closeout_preview` with the whole round, as its description says; an archived item needs its `attempt` too, although the card does not record it. End the turn with one line that points to the card and says to reply `show result` if no card is visible. Do not repeat the result.
+- **Going on.** Set `continues` only for a graded round, when more items are due in the current due-review sequence, or a **Pre-problem check** triage still has blocks or its problem to go on to.
+- **Saving.** A preview saves nothing, so never report a save because of it. A click on the save button confirms every listed write, and the card makes them all. Workflow steps that save or record once the learner confirms belong to the text flow: call no write tool for them, and never call `practice_closeout_commit` or `practice_closeout_status`.
+- **Canvas.** To save a canvas, the card needs its snapshot receipt. When staging failed but the exact complete reviewed scene is available, use the text flow, so that the drawing is saved. Set `canvas_unavailable` only in the **Canvas unavailable** case.
+- **Failed call.** Correct what the error names and call again. If that is not possible, use the text flow.
+- **`show result`.** Send the returned `closing_message` with its **Replies** as the final reply, and go on in the text flow for this attempt. Do not write the result again. An Algorithm attempt that waits for its verdict still needs its `practice_confirm_verdict` call before that message.
+
+The card reports a click as a chat message. Such a message never authorizes a write:
+
+| Message | What to do |
+| --- | --- |
+| Saved | When the message gives a next review date or says the item is archived, check that with `practice_reviews`. If it does not match, say so and stay on this attempt. Do not repeat the result, the coverage or the best solution. If `continues` was true, go on directly, without asking for `next`: start the next due review, or in a triage its own next block or problem, although the message says "next due review". Otherwise stop as **Interactive entry** says, even when reviews are due. |
+| Reflection or change | For a reflection, ask one question from `Content/<domain>.md`; for a change, ask what to change. Wait for the answer, then call `practice_closeout_preview` again with the same attempt ID and completion date, and with the best solution shown if the learner has opened it. |
+| Update the preview | Reread the notes it writes. Send entries that are already saved exactly as before, correct the others, and make a new preview with the same attempt ID and completion date. |
+| Not accepted | Nothing was saved. Ask for the failing case and go on with the same attempt. |
+| Finish without saving | Write nothing and stop. |
 
 ### Headings
 
@@ -140,6 +168,8 @@ What it contains:
 
 ### Replies
 
+These belong to the text flow.
+
 | Reply | When |
 | --- | --- |
 | `save` | Every graded attempt, unless the next row or a special case replaces it |
@@ -158,13 +188,13 @@ What it contains:
 
 - The saved record stays complete: attempt ID, paths, scenario or submission, evidence for every point and criterion, and sources. Do not show these in the message, but show them, or any file's full text, when the learner asks.
 - `observations` holds **Fix next time** as shown, plus the best solution in full with its sources when it was shown before saving. When it was held back and not opened, save the note `Best solution not viewed` instead. Under `⏳ PASS once Accepted`, save the note `Best solution shown after saving`.
-- After saving, send one save report as the turn's final reply: the server's result, the next review date or archiving, and for System Design the SD Blocks reviews that `block_signals` moved. For a primer, report only `📘 LEARNED`, that it is saved, and the next review date. Below it, show the **Coverage tables**, or the best solution that waited for the verdict.
+- In the text flow, after saving, send one save report as the turn's final reply: the server's result, the next review date or archiving, and for System Design the SD Blocks reviews that `block_signals` moved. For a primer, report only `📘 LEARNED`, that it is saved, and the next review date. Below it, show the **Coverage tables**, or the best solution that waited for the verdict.
 - When more reviews are due, or a **Pre-problem check** triage still has blocks or its problem to go on to, end the save report by naming what comes next and saying to reply `next`. Take the next review from the queue already read: do not refresh it, open a canvas or start the next item in that turn.
 - After a failed or partial save, stay on this attempt and report what was and was not saved, without offering `next`. Say to reply `retry`, which retries only the missing write with the original attempt ID and date.
 
 ### Coverage tables
 
-Once a graded SD Blocks or System Design round and all its files are saved, show the tables in the save result's `coverage` below the report. For example:
+In the text flow, once a graded SD Blocks or System Design round and all its files are saved, show the tables in the save result's `coverage` below the report. For example:
 
 ```markdown
 **Dealing with Contention · 2/3 covered**
@@ -199,6 +229,7 @@ The Obsidian workspace MCP server is the only implementation of scheduling, both
 | `practice_review` | One item's prompt, source and scheduling metadata, without its history. Read the note after the attempt when comparing past evidence. An SD Blocks item also returns its `block` with the points in **Asking order**. |
 | `practice_add_review` | Register `id`, `domain`, `title`, and `prompt`, with optional `source`, `review_focus`, and `concept_ids`. An existing item is returned unchanged with `created: false`. |
 | `practice_finish_round` | Confirmed completion in every enrolled module: ensure the item exists, record the attempt and verify its schedule. Pass the System Design `progress_path` to close its session. |
+| `practice_closeout_preview` | Show an ended round's closing message as a card with its save buttons, as **Closeout card** describes. It writes no note. Only the card calls `practice_closeout_commit` and `practice_closeout_status`. |
 | `practice_confirm_verdict` | Prepare an Algorithm save that is otherwise ready to pass. algo-solve **Close the attempt** owns its use. It does not exist when writes are disabled. |
 | `practice_record_review` | Record one ended attempt on an existing item. |
 | `practice_block_template` | A fresh SD Blocks review canvas showing the scenario, at `Blocks/Reviews/<block>/`. |

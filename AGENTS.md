@@ -296,7 +296,7 @@ LeetCode 刷题 + 模式沉淀系统。详细规则见 `Learning/Practice/Algori
 
 ## Practice Review
 
-`Learning/Practice/Review/` combines a shared review queue with domain practice flows and separate content definitions. `/practice` selects a domain, works through its overdue and today reviews, then stops. With no due reviews at the start, it starts new practice immediately. Every graded attempt ends with one closing message and one short reply to save. Direct entries are `/practice-review-add <domain> <topic>` and `/practice-review-today [id]`. See `Learning/Practice/Review/AGENTS.md` for the scheduling and handoff rules. Personal review items in `Items/` sync with the vault outside git.
+`Learning/Practice/Review/` combines a shared review queue with domain practice flows and separate content definitions. `/practice` selects a domain, works through its overdue and today reviews, then stops. With no due reviews at the start, it starts new practice immediately. Every graded attempt ends with one closing message, saved with one click on its card or, without the card, one short reply. Direct entries are `/practice-review-add <domain> <topic>` and `/practice-review-today [id]`. See `Learning/Practice/Review/AGENTS.md` for the scheduling and handoff rules. Personal review items in `Items/` sync with the vault outside git.
 
 ## Frontend System
 

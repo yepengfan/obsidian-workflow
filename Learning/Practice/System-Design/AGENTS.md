@@ -31,7 +31,7 @@ Use English for coaching, learner explanations and reflections, and newly author
 3. Generate a Mermaid architecture diagram at Step 5 and iterate with the learner.
 4. During the attempt, give the complete design only when explicitly requested, for example "show me the design" or "I give up".
 5. Review the learner's design for soundness, tradeoffs, and possible improvements.
-6. Send one closing message. After the learner confirms it, save the pattern cards with architecture diagrams, the Log and the review record.
+6. Show one closing message. The learner's confirmation of it saves the pattern cards with architecture diagrams, the Log and the review record.
 
 ## Reviewing a design against Hello Interview
 
