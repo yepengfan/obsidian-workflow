@@ -154,8 +154,27 @@ At most four, the limit of a native choice tool. Without one, accept a short tex
 
 - The saved record stays complete: attempt ID, paths, scenario or submission, evidence for every point and criterion, and sources. Do not show these in the message, but show them, or any file's full text, when the learner asks.
 - `observations` holds **Fix next time** as shown, plus the best solution in full with its sources when it was shown before saving. When it was held back and not opened, save the note `Best solution not viewed` instead. Under `⏳ PASS once Accepted`, save the note `Best solution shown after saving`.
-- After saving, report the server's result, the next review date or archiving, and for System Design the SD Blocks reviews that `block_signals` moved. For a primer, report only `📘 LEARNED`, that it is saved, and the next review date.
+- After saving, report the server's result, the next review date or archiving, and for System Design the SD Blocks reviews that `block_signals` moved. For a primer, report only `📘 LEARNED`, that it is saved, and the next review date. Then show the **Coverage tables**.
 - After a failed or partial save, stay on this attempt, report what was and was not saved, and retry only the missing write with the original attempt ID and date.
+
+### Coverage tables
+
+Once a graded SD Blocks or System Design round and all its files are saved, show the tables in the save result's `coverage` below the report. For example:
+
+```markdown
+**Dealing with Contention · 2/3 covered**
+
+| Point | Examined | Last result |
+| --- | --- | --- |
+| Conditional writes (this round) | 2 | ✅ Mastered |
+| Retry after a lost race | 1 | ⚠️ Partial |
+| Lock expiry | 0 | - |
+```
+
+- Show every row, in the order and with the counts returned, and mark those with `this_round`. Never sort or count by hand. Leave out a table whose `total` is 0.
+- Use `name` as it is, apart from capitals. Do not add a description: it often holds the answer.
+- Show the tables in chat only. Never write them, or the names of items never examined, into a note.
+- With `status: unavailable`, the round is still saved: say in one line that the table is unavailable, and do not save again. Say nothing when the reason is `problem_not_named` or the result has no `coverage`.
 
 ### Special cases
 
