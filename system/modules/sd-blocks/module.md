@@ -28,7 +28,7 @@ tags: [system/module]
 
 ## Overview
 
-Spaced review of the system design building blocks: the Core Concepts, Design Patterns, Key Technologies and Advanced Topics articles under `Learning/Practice/System-Design/`. Each article is one block and one review item. A review is a short scenario drawn on a canvas, followed by short questions, that examines two or three of the block's points. The aim is fluent command of each block, so it can be combined in full problems.
+Spaced review of the system design building blocks: the Core Concepts, Design Patterns, Key Technologies and Advanced Topics articles under `Learning/Practice/System-Design/`. Each article is one block and one review item. A review is a short scenario drawn on a canvas, followed by up to two questions, that examines two or three of the block's points. The aim is fluent command of each block, so it can be combined in full problems.
 
 Coach messages, learner explanations and reflections, and new note content use English. Shared language and clarification rules live in `Learning/Practice/Review/AGENTS.md`.
 
@@ -94,7 +94,7 @@ checks: none
 - **Primer.** Teaches the block's points one at a time: explain the point, say what the drawing means, demonstrate one full example with nothing hidden, ask a question on new values, then have the learner restate it. It ends with a short drawing check on a new scenario. A primer stopped before that check saves nothing, and a later one teaches the rest. Like every ended attempt, a finished primer is judged; its guidance fails `no_substantive_help`, so the item starts at stage 0 and is reviewed the next day. The learner sees it as `📘 LEARNED`, not as a fail.
 - **Placement.** An ordinary review recorded with `placement: true` on the item's first attempt. Passing it starts the item at the stage that waits `placement_interval` days (14), instead of stage 1. Failing it is an ordinary fail.
 - **System Design signals.** A System Design round that answers a block `partial` or `weak` brings the block's review forward to the next day, and reactivates it when it was archived. The item keeps its stage.
-- **Review.** A 20-minute scenario drawn on a fresh canvas, then short follow-up questions. Fixed checks decide the points that have them, by the `points_answered` rule above. Each review examines two or three points, taken in the **Asking order** of `Learning/Practice/Review/AGENTS.md`. One closing message gives the results, the best solution with a drawing or code, and what will be saved. When a selected point was not assessed, the round is not graded and the best solution is not shown.
+- **Review.** A 20-minute scenario drawn on a fresh canvas, then up to two follow-up questions. Fixed checks decide the points that have them, by the `points_answered` rule above. Each review examines two or three points, taken in the **Asking order** of `Learning/Practice/Review/AGENTS.md`. One closing message gives the results, the best solution with a drawing or code, and what will be saved. When a selected point was not assessed, the round is not graded and the best solution is not shown.
 
 ## Quick Start
 
