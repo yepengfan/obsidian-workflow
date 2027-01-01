@@ -86,8 +86,9 @@ Parts, in this order:
 3. **Criteria** on one line, such as `No help ✅ · Time ✅ 18/20 min`. Give a reason only for an unmet one. In a round with checks the server writes the one for the points, and one partial point can pass.
 4. **⚠️ Fix next time**: one short line per gap, saying what to do differently, without repeating the table. Leave it out when there are no gaps.
 5. **💡 Best solution**: only when **When to show the best solution** says so.
-6. **📝 To save**: one line naming everything that will be written, and whether each card or item is new or updated.
-7. **Replies**: one last line with the short replies that apply, from **Replies** below.
+6. **💭 Your reflection**: only when the learner gave one, word for word in a code block that it cannot close.
+7. **📝 To save**: one line naming everything that will be written, and whether each card or item is new or updated.
+8. **Replies**: one last line with the short replies that apply, from **Replies** below.
 
 For example, in a review without checks and with more items due:
 
