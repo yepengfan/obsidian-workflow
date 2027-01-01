@@ -143,7 +143,7 @@ Give each examined point a result of `mastered`, `partial` or `weak`, with its e
 Otherwise judge each criterion in `pass_criteria["sd-blocks"]`, once each, with its evidence:
 
 - `no_substantive_help`: the learner proposed every mechanism and answer direction. A primer always fails it.
-- `within_time_limit`: the drawing and follow-up questions ended within `time_limits["sd-blocks"]` minutes of active time. Unknown elapsed time is not met.
+- `within_time_limit`: the drawing and follow-up questions ended within `time_limits["sd-blocks"]` minutes of active time. Add the time of the follow-up questions to the canvas time: use timestamps when you have them, otherwise a fair estimate, and never leave it out silently. The criteria line shows the total, such as `Time 18/20 min`, or `Time about 18/20 min` for an estimate. When the learner corrects the time before the save, their figure counts: treat it as a `change`, judge this criterion again, and say in the evidence that they gave the time. Unknown elapsed time is not met; it is unknown only when the drawing time is unknown and the learner gives none.
 - `points_answered`: met only when every examined point is `mastered`. When any examined point has checks, leave this criterion out: the server judges it by the module's rule.
 
 The server computes pass or fail.
