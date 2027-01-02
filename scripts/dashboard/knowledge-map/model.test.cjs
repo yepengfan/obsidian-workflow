@@ -99,7 +99,8 @@ test("every Algorithm result word has an outcome, and an unknown one is reported
     提示后完成: "hints",
     Failed: "wrong",
   };
-  const list = [...Object.keys(words), "abandoned"];
+  const unclear = ["completed", "incomplete"];
+  const list = [...Object.keys(words), ...unclear];
   const map = buildMap(
     input({
       items: [
@@ -118,13 +119,13 @@ test("every Algorithm result word has an outcome, and an unknown one is reported
     domain.groups[0].points[0].results.map(({ outcome }) => outcome),
     Object.values(words),
   );
-  assert.equal(domain.issues.length, 1);
-  assert.match(domain.issues[0].reason, /Round 7 has the result "abandoned"/);
+  assert.equal(domain.issues.length, unclear.length);
+  assert.match(domain.issues[0].reason, /Round 7 has the result "completed"/);
 });
 
 test("the Chinese round headings and sections are read too", () => {
   const record = item("lc-1", "algorithm", "LC 1 - Sample", [
-    "### 2026-02-01 · 第 1 轮\r\n\r\n**提示后完成**\r\n\r\n#### 本人心得\r\n\r\n先想清楚边界\r\n\r\n#### 本次作答\r\n\r\ncode\r\n",
+    "### 2026-02-01 · 第 1 轮\r\n\r\n**提示后完成** · 下次复习 2026-02-02\r\n\r\n#### 本人心得\r\n\r\n先想清楚边界\r\n\r\n#### 本次作答\r\n\r\ncode\r\n",
   ]);
   const map = buildMap(
     input({ items: [record], notes: [pattern("P", "Samples", [1])] }),
@@ -290,7 +291,7 @@ test("records that disagree with their properties are reported", () => {
 
 test("learner text that looks like a heading does not start a round", () => {
   const submission =
-    "### 2026-02-09 · Round 9\n\nnot a result\n\n### My plan\n\n**bold**";
+    "### 2026-02-09 · Round 9\n\n**not a result**\n\n### My plan\n\n**bold**";
   const map = buildMap(
     input({
       items: [

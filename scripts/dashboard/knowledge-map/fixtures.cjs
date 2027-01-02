@@ -13,7 +13,7 @@ function round(date, n, result, sections = {}) {
   return [
     `### ${date} · Round ${n}`,
     "",
-    `**${result}**`,
+    `**${result}** · Next review 2026-12-31`,
     "",
     ...Object.entries(sections).flatMap(([name, text]) => [
       `#### ${HEADINGS[name] ?? name}`,

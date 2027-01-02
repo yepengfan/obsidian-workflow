@@ -229,8 +229,8 @@ async function renderHome(dv, app, Notice) {
     b.addEventListener("click", action);
     return b;
   }
-  // The records are read after the card is shown, so they never hold up Home.
-  async function renderKnowledgeCard(parent) {
+  // The numbers are filled in after the card is shown, so they never hold up Home.
+  function renderKnowledgeCard(parent) {
     const page = "Learning/Practice/Knowledge Map.md";
     const shared = {};
     const openAt = (view) => () => {
@@ -252,33 +252,36 @@ async function renderHome(dv, app, Notice) {
       "",
       openAt("mistakes"),
     );
-    await dv.view("scripts/dashboard/knowledge-map/model", shared);
     const labels = {
       wrong: "Wrong",
       partial: "Partly right",
       hints: "With hints",
     };
-    shared.knowledge
-      .load(app, (id) => dv.page(`system/modules/${id}/module`))
-      .then(({ domains, issues, totals }) => {
-        if (!domains.length)
-          c.body.createEl("small", { text: "No practice domain is turned on" });
-        for (const [outcome, label] of Object.entries(labels))
-          if (domains.some((domain) => domain.outcomes.includes(outcome)))
-            metric(c.body, totals[outcome], label);
-        if (totals.again)
-          footer.textContent = `${totals.again} coming up again →`;
-        const problems = [issues, ...domains.map((d) => d.issues)].flat();
-        if (problems.length)
-          c.footer.createEl("small", {
-            text: `${shared.knowledge.count(problems.length, "problem")} in the records`,
-          });
-      })
-      .catch((error) =>
-        c.body.createEl("small", {
-          text: `The records could not be read: ${error.message}`,
-        }),
+    const fill = async () => {
+      await dv.view("scripts/dashboard/knowledge-map/model", shared);
+      const { domains, issues, totals } = await shared.knowledge.load(
+        app,
+        (id) => dv.page(`system/modules/${id}/module`),
       );
+      if (!domains.length)
+        c.body.createEl("small", { text: "No practice domain is turned on" });
+      for (const [outcome, label] of Object.entries(labels))
+        if (domains.some((domain) => domain.outcomes.includes(outcome)))
+          metric(c.body, totals[outcome], label);
+      if (totals.again)
+        footer.textContent = `${totals.again} coming up again →`;
+      const problems = [issues, ...domains.map((d) => d.issues)].flat();
+      if (problems.length)
+        c.footer.createEl("small", {
+          text: `${shared.knowledge.count(problems.length, "problem")} in the records`,
+        });
+    };
+    // Not awaited: a slow or failing read stays inside this card.
+    fill().catch((error) =>
+      c.body.createEl("small", {
+        text: `The records could not be read: ${error.message}`,
+      }),
+    );
   }
   const daily = group("Daily");
   const review = card(
@@ -517,7 +520,7 @@ async function renderHome(dv, app, Notice) {
       "Practice library →",
     );
   }
-  await renderKnowledgeCard(learning);
+  renderKnowledgeCard(learning);
   const knowledge = group("Knowledge & work");
   const zk = card(
     knowledge,

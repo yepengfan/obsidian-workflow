@@ -27,7 +27,7 @@ const worst = (results) =>
 // An attempt is a dated heading followed by its bold result line. Other lines
 // that look like a heading are learner text. The MCP server reads it the same way.
 const ROUND =
-  /^### ((\d{4}-\d{2}-\d{2}) · (?:Round (\d+)|第 (\d+) 轮))[ \t]*\r?\n\s*\*\*([^*\n]+)\*\*/gmu;
+  /^### ((\d{4}-\d{2}-\d{2}) · (?:Round (\d+)|第 (\d+) 轮))[ \t]*\r?\n\s*\*\*([^*\n]+)\*\* · /gmu;
 const SECTIONS = {
   criteria: ["Pass criteria"],
   points: ["Points"],

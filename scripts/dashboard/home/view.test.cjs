@@ -79,7 +79,7 @@ test("weekly activity uses calendar weeks and excludes future/invalid records", 
 });
 
 /** Renders Home in the isolated scope that dv.view uses. */
-async function renderHome(t, { app, getModule }) {
+async function renderHome(t, { app, getModule, missing = [] }) {
   const fs = require("node:fs"),
     vm = require("node:vm");
   const roots = [],
@@ -137,7 +137,8 @@ async function renderHome(t, { app, getModule }) {
         "scripts/dashboard/ui": "/../ui/view.js",
         "scripts/dashboard/knowledge-map/model": "/../knowledge-map/model.js",
       }[name];
-      if (file)
+      // Dataview reports a view it cannot run in place and does not throw.
+      if (file && !missing.includes(name))
         new Function("dv", "input", fs.readFileSync(__dirname + file, "utf8"))(
           dv,
           input,
@@ -238,4 +239,17 @@ test("the Knowledge Map card follows the switches", async (t) => {
   assert.deepEqual(off.app.reads, [], "a paused module reads nothing");
   const problems = await texts([], notes().slice(1));
   assert.ok(problems.all.includes("1 problem in the records"));
+});
+test("a Knowledge Map that cannot load leaves the rest of Home intact", async (t) => {
+  const all = await renderHome(t, {
+    app: fakeApp(),
+    getModule: modules(),
+    missing: ["scripts/dashboard/knowledge-map/model"],
+  });
+  assert.equal(all.filter((el) => el.tag === "h3").length, 14);
+  assert.ok(
+    all.some((el) =>
+      el.textContent.startsWith("The records could not be read"),
+    ),
+  );
 });
