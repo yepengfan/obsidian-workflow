@@ -29,6 +29,7 @@ All dashboards use `ui/view.js` and `ui/view.css` for one visual language: Home 
 - `home/`: compact cards and summary calculations.
 - `ui/`: shell, SVG icons, metrics, charts, safe internal links, filters and pagination. Collection filters run before the 20-row page is selected. Changing a filter resets pagination; Reset clears all filters.
 - `practice/`: shared Algorithm, System Design and Frontend dashboards; domain directories forward to it.
+- `practice-review/`: the review page. `redo.js` holds the one rule for redos of single points; Home and the Knowledge Map load it too.
 - `knowledge-map/`: `model.js` reads practice records into one shape with one adapter per kind of practice; Home and the page share it. `view.js` only shows that shape. File text and the place on the page are kept for the session.
 - Other module directories: module-specific data and presentation.
 - `../journal/`: journal parsing, entry launch and calendar refresh.
@@ -48,7 +49,7 @@ Dataview custom views execute in an isolated scope. Import Obsidian APIs in the 
 ## Validation
 
 ```sh
-node --test scripts/dashboard/tasks/view.test.cjs scripts/dashboard/ui/view.test.cjs scripts/dashboard/home/view.test.cjs scripts/dashboard/practice-review/view.test.cjs scripts/dashboard/knowledge-map/*.test.cjs scripts/journal/view.test.cjs scripts/test_home_task_drag.cjs
+node --test scripts/dashboard/tasks/view.test.cjs scripts/dashboard/ui/view.test.cjs scripts/dashboard/home/view.test.cjs scripts/dashboard/practice-review/*.test.cjs scripts/dashboard/knowledge-map/*.test.cjs scripts/journal/view.test.cjs scripts/test_home_task_drag.cjs
 npx prettier --check scripts/dashboard
 ```
 

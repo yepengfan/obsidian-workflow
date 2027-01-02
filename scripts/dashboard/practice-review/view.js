@@ -1,9 +1,17 @@
+// redo.js also holds the date helpers; the page loads it before it renders.
+let { dateKey, openRedos, redoEntry, redoSetting, shiftDay } =
+  typeof dv === "undefined" ? require("./redo.js") : {};
 const DOMAIN_LABELS = {
   algorithm: "Algorithm",
   "system-design": "System Design",
   "sd-blocks": "SD Blocks",
 };
-const RESULT_LABELS = { passed: "Passed", failed: "Failed" };
+const RESULT_LABELS = {
+  passed: "Passed",
+  failed: "Failed",
+  assisted: "With hints",
+};
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const ICONS = {
   review:
     '<path d="M3 10a9 9 0 1 1 2.4 8.6M3 4v6h6"/><path d="m9 12 2 2 4-4"/>',
@@ -13,24 +21,6 @@ const ICONS = {
   attempts: '<path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/>',
 };
 
-function dateKey(value) {
-  if (value?.isValid === false) return null;
-  const raw =
-    value?.toISODate?.() ??
-    (value instanceof Date
-      ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`
-      : value);
-  if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
-  const parsed = new Date(`${raw}T12:00:00Z`);
-  return Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === raw
-    ? raw
-    : null;
-}
-function shiftDay(day, offset) {
-  const d = new Date(`${day}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + offset);
-  return d.toISOString().slice(0, 10);
-}
 function byDue(a, b) {
   return (
     (a.nextReview ?? "9999-99-99").localeCompare(
@@ -43,8 +33,13 @@ function byDue(a, b) {
 function criterionLabel(id) {
   return String(id).replaceAll("_", " ");
 }
-function buildSnapshot(pages, today, intervals) {
+/**
+ * `review` holds the properties of the practice-review module; its `redo`
+ * setting decides which domains have redos.
+ */
+function buildSnapshot(pages, today, intervals, review = null) {
   const items = [];
+  const redos = [];
   for (const page of pages) {
     if (!["active", "archived"].includes(page.status)) continue;
     const status = page.status;
@@ -81,6 +76,9 @@ function buildSnapshot(pages, today, intervals) {
       ? page.last_result
       : null;
     const unmet = Array.from(page.unmet_criteria ?? []).map(String);
+    const setting = status === "active" ? redoSetting(review, domain) : null;
+    const openPoints = setting ? openRedos(page.open_points) : [];
+    if (!openPoints) issues.push("Invalid redo date");
     const bucket =
       status === "archived"
         ? "archived"
@@ -93,7 +91,16 @@ function buildSnapshot(pages, today, intervals) {
               : nextReview === today
                 ? "today"
                 : "upcoming";
-    items.push({
+    const redo =
+      setting && !issues.length
+        ? redoEntry({
+            redos: openPoints,
+            nextReview,
+            today,
+            minutes: setting.minutes,
+          })
+        : null;
+    const item = {
       id,
       title: String(page.title || id),
       domain,
@@ -107,9 +114,26 @@ function buildSnapshot(pages, today, intervals) {
       unmet,
       bucket,
       issues,
-    });
+      redoFirst: redo?.merged ? redo.points : 0,
+    };
+    items.push(item);
+    // A redo that is not part of the normal round is a line of its own.
+    if (redo && !redo.merged)
+      redos.push({
+        ...item,
+        redo,
+        nextReview: redo.due,
+        lastReview: redo.answered,
+        bucket:
+          redo.due < today
+            ? "overdue"
+            : redo.due === today
+              ? "today"
+              : "upcoming",
+      });
   }
   items.sort(byDue);
+  redos.sort(byDue);
   const active = items.filter((p) => p.status === "active");
   const counts = Object.fromEntries(
     ["overdue", "today", "upcoming", "unstarted", "archived", "attention"].map(
@@ -118,16 +142,19 @@ function buildSnapshot(pages, today, intervals) {
   );
   counts.attempts = items.reduce((n, p) => n + (p.attempts ?? 0), 0);
   counts.active = active.length;
-  counts.nextSeven = active.filter(
-    (p) => p.bucket === "upcoming" && p.nextReview <= shiftDay(today, 7),
+  const ready = redos.filter((p) => p.bucket !== "upcoming");
+  counts.redos = ready.length;
+  counts.redoMinutes = ready.reduce((n, p) => n + p.redo.minutes, 0);
+  // What is scheduled for a day: normal rounds and redos.
+  const upcoming = [...active, ...redos].filter((p) => p.bucket === "upcoming");
+  counts.nextSeven = upcoming.filter(
+    (p) => p.nextReview <= shiftDay(today, 7),
   ).length;
   const schedule = Array.from({ length: 7 }, (_, i) => {
     const day = shiftDay(today, i + 1);
     return {
       day,
-      count: active.filter(
-        (p) => p.bucket === "upcoming" && p.nextReview === day,
-      ).length,
+      count: upcoming.filter((p) => p.nextReview === day).length,
     };
   });
   const stages = [0, ...intervals].map((days, stage) => ({
@@ -137,14 +164,18 @@ function buildSnapshot(pages, today, intervals) {
       (p) => p.stage === stage && p.attempts > 0 && p.issues.length === 0,
     ).length,
   }));
-  return { items, counts, schedule, stages, today };
+  return { items, redos, counts, schedule, stages, today };
 }
 function selectItems(
   snapshot,
   { domain = "all", status = "all", search = "", day = null } = {},
 ) {
   const q = search.trim().toLocaleLowerCase();
-  return snapshot.items.filter((item) => {
+  // Redos are listed by date only; every other view counts items.
+  const entries = ["due", "upcoming"].includes(status)
+    ? [...snapshot.items, ...snapshot.redos].sort(byDue)
+    : snapshot.items;
+  return entries.filter((item) => {
     const statusMatches =
       status === "all" ||
       (status === "due"
@@ -228,14 +259,23 @@ function renderDashboard(
     Array.from(dv.pages('"Learning/Practice/Review/Items"')),
     today,
     intervals,
+    config,
   );
   root.createEl("p", {
     cls: "pr-subtitle",
     text: `${new Date(`${today}T12:00:00`).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${snapshot.counts.active} active items`,
   });
+  const { redos, redoMinutes } = snapshot.counts;
   const summary = root.createEl("div", { cls: "pr-metrics" });
   for (const [name, value, label, description] of [
-    ["due", snapshot.counts.today, "Due today", "Scheduled for today"],
+    [
+      "due",
+      snapshot.counts.today,
+      "Due today",
+      redos
+        ? `And ${plural(redos, "redo")}, ${redoMinutes} minutes`
+        : "Scheduled for today",
+    ],
     ["overdue", snapshot.counts.overdue, "Overdue", "Earlier than today"],
     [
       "upcoming",
@@ -259,12 +299,15 @@ function renderDashboard(
     card.createEl("small", { text: description });
   }
   const hint = root.createEl("div", { cls: "pr-next-action" });
-  const due = snapshot.counts.today + snapshot.counts.overdue;
-  const next = snapshot.items.find((p) => p.bucket === "upcoming");
+  const reviews = snapshot.counts.today + snapshot.counts.overdue;
+  const due = reviews + redos;
+  const next = selectItems(snapshot, { status: "upcoming" })[0];
   hint.createEl("strong", {
-    text: due
-      ? `${due} item${due === 1 ? "" : "s"} ready for review`
-      : "You’re clear for today",
+    text: redos
+      ? `${[reviews && plural(reviews, "review"), plural(redos, "redo")].filter(Boolean).join(" and ")} ready`
+      : due
+        ? `${plural(due, "item")} ready for review`
+        : "You’re clear for today",
   });
   hint.createEl("span", {
     text: due
@@ -302,7 +345,7 @@ function renderDashboard(
     domain: "all",
     status: due
       ? "due"
-      : snapshot.counts.upcoming
+      : next
         ? "upcoming"
         : snapshot.counts.unstarted
           ? "unstarted"
@@ -424,7 +467,11 @@ function renderDashboard(
   const statusButtons = new Map();
   const states = [
     ["due", "Due now", due],
-    ["upcoming", "Upcoming", snapshot.counts.upcoming],
+    [
+      "upcoming",
+      "Upcoming",
+      selectItems(snapshot, { status: "upcoming" }).length,
+    ],
     ["unstarted", "Not started", snapshot.counts.unstarted],
     ["all", "All items", snapshot.items.length],
     ["archived", "Archived", snapshot.counts.archived],
@@ -523,16 +570,21 @@ function renderDashboard(
     )) {
       if (item.domain !== group) {
         group = item.domain;
-        body
-          .createEl("tr", { cls: "pr-group" })
-          .createEl("th", {
-            text: `${DOMAIN_LABELS[group] ?? group} · ${rows.filter((p) => p.domain === group).length}`,
-            attr: { scope: "colgroup", colspan: "4" },
-          });
+        body.createEl("tr", { cls: "pr-group" }).createEl("th", {
+          text: `${DOMAIN_LABELS[group] ?? group} · ${rows.filter((p) => p.domain === group).length}`,
+          attr: { scope: "colgroup", colspan: "4" },
+        });
       }
       const row = body.createEl("tr");
       const identity = row.createEl("td");
       link(identity, item.path, item.title, "pr-item-link");
+      const redoText = item.redo
+        ? `redo ${plural(item.redo.points, "point")} · ${item.redo.minutes} minutes`
+        : item.redoFirst
+          ? `${plural(item.redoFirst, "point")} to redo first`
+          : "";
+      if (redoText)
+        identity.createEl("span", { cls: "pr-redo", text: redoText });
       identity.createEl("small", { text: item.id });
       const date = row.createEl("td");
       date.createEl("span", {
@@ -551,6 +603,19 @@ function renderDashboard(
           text: item.issues.join(" · "),
         });
       const stageCell = row.createEl("td", { cls: "pr-stage-cell" });
+      const result = row.createEl("td");
+      if (item.redo) {
+        // A redo changes neither the stage nor the attempts of its item.
+        stageCell.createEl("span", {
+          cls: "pr-none",
+          text: "-",
+          attr: { "aria-label": "No stage" },
+        });
+        result.createEl("span", { cls: "pr-result wrong", text: "Wrong" });
+        if (item.lastReview)
+          result.createEl("small", { text: item.lastReview });
+        continue;
+      }
       stageCell.createEl("span", {
         text:
           item.stage === null
@@ -561,7 +626,6 @@ function renderDashboard(
         stageCell.createEl("small", {
           text: `${item.attempts} attempt${item.attempts === 1 ? "" : "s"}`,
         });
-      const result = row.createEl("td");
       result.createEl("span", {
         cls: "pr-result" + (item.result ? " " + item.result : ""),
         text: item.result ? RESULT_LABELS[item.result] : "No recorded result",
@@ -649,10 +713,12 @@ if (typeof dv === "undefined")
     selectItems,
     renderDashboard,
   };
-else {
-  try {
+else
+  return (async () => {
+    const shared = {};
+    await dv.view("scripts/dashboard/practice-review/redo", shared);
+    ({ dateKey, openRedos, redoEntry, redoSetting, shiftDay } = shared.redo);
     renderDashboard(dv, input.app, { container: input.container });
-  } catch (error) {
-    dv.paragraph(`Practice Review could not load: ${error.message}`);
-  }
-}
+  })().catch((error) =>
+    dv.paragraph(`Practice Review could not load: ${error.message}`),
+  );

@@ -54,6 +54,8 @@ test("totals separate the live queue from archived history and future dates", ()
     attention: 0,
     attempts: 13,
     active: 6,
+    redos: 0,
+    redoMinutes: 0,
     nextSeven: 2,
   });
   assert.deepEqual(
@@ -165,7 +167,12 @@ class Element {
 }
 function fixture(
   pages,
-  { enabled = true, intervals = INTERVALS, archiveAfterFinal = false } = {},
+  {
+    enabled = true,
+    intervals = INTERVALS,
+    archiveAfterFinal = false,
+    redo = undefined,
+  } = {},
 ) {
   const roots = [],
     cleanup = [],
@@ -173,6 +180,7 @@ function fixture(
     events = [];
   const config = {
     enabled,
+    redo,
     schedule: {
       intervals,
       on_fail: { step_back: 0, retry_days: 3 },
@@ -192,6 +200,12 @@ function fixture(
     },
     page: () => config,
     pages: () => pages,
+    // Dataview runs each view in its own scope, without require.
+    view: async (name, input) => {
+      assert.equal(name, "scripts/dashboard/practice-review/redo");
+      const source = fs.readFileSync(__dirname + "/redo.js", "utf8");
+      new Function("dv", "input", source)(dv, input);
+    },
     paragraph(text) {
       roots.push(new Element("p", { text }));
     },
@@ -414,4 +428,148 @@ test("the item list groups modules and shows each failed item's unmet criteria",
   assert.ok(text.includes("No recorded result"));
   assert.ok(text.includes("Passed"));
   assert.ok(!text.some((p) => /Round|Guided|Mock/.test(p)));
+});
+
+const REDO = { after_days: 3, minutes: 5, domains: ["sd-blocks"] };
+const REVIEW = { enabled: true, redo: REDO };
+const wrong = (due, date = "2026-11-12", id = "cup-size") => ({
+  id,
+  state: "wrong",
+  date,
+  due,
+});
+const block = (id, open_points, overrides = {}) =>
+  item(id, {
+    domain: "sd-blocks",
+    next_review: "2026-11-28",
+    open_points,
+    ...overrides,
+  });
+test("a redo is a line of its own, next to the normal round of its block", () => {
+  const snapshot = buildSnapshot(
+    [
+      block("a", [
+        wrong(TODAY, "2026-11-13"),
+        { id: "queue-order", state: "partly right", date: "2026-11-16" },
+      ]),
+      block("b", [
+        wrong("2026-11-15"),
+        wrong(TODAY, "2026-11-14", "opening-hours"),
+      ]),
+      block("c", [wrong("2026-11-19")]),
+    ],
+    TODAY,
+    INTERVALS,
+    REVIEW,
+  );
+  assert.deepEqual(
+    selectItems(snapshot, { status: "due" }).map((p) => [
+      p.id,
+      p.bucket,
+      p.nextReview,
+      p.redo.points,
+      p.redo.minutes,
+      p.lastReview,
+    ]),
+    [
+      ["b", "overdue", "2026-11-15", 2, 10, "2026-11-14"],
+      ["a", "today", TODAY, 1, 5, "2026-11-13"],
+    ],
+  );
+  assert.deepEqual(
+    selectItems(snapshot, { status: "upcoming" }).map((p) => [
+      p.id,
+      Boolean(p.redo),
+    ]),
+    [
+      ["c", true],
+      ["a", false],
+      ["b", false],
+      ["c", false],
+    ],
+  );
+  assert.equal(selectItems(snapshot).length, 3, "all items are blocks");
+  const { counts } = snapshot;
+  assert.deepEqual(
+    [counts.today, counts.overdue, counts.redos, counts.redoMinutes],
+    [0, 0, 2, 15],
+  );
+  assert.deepEqual([counts.upcoming, counts.nextSeven], [3, 1]);
+  assert.equal(snapshot.schedule[1].count, 1);
+});
+test("a redo joins a round that is due now or at most a day later", () => {
+  const first = (next_review, open = [wrong(TODAY)], review = REVIEW) => {
+    const snapshot = buildSnapshot(
+      [block("a", open, { next_review })],
+      TODAY,
+      INTERVALS,
+      review,
+    );
+    return [snapshot.items[0].redoFirst, snapshot.redos.length];
+  };
+  assert.deepEqual(first("2026-11-10"), [1, 0]);
+  assert.deepEqual(first(TODAY, [wrong("2026-11-25")]), [1, 0]);
+  assert.deepEqual(first("2026-11-18"), [1, 0]);
+  assert.deepEqual(first("2026-11-19"), [0, 1]);
+  assert.deepEqual(first("2026-11-19", null), [0, 0]);
+  for (const review of [
+    null,
+    { enabled: true },
+    { ...REVIEW, enabled: false },
+    { ...REVIEW, redo: { ...REDO, domains: ["algorithm"] } },
+  ])
+    assert.deepEqual(first("2026-11-19", [wrong(TODAY)], review), [0, 0]);
+});
+test("archived blocks have no redo and a broken redo date is shown", () => {
+  const snapshot = buildSnapshot(
+    [
+      block("old", [wrong(TODAY)], { status: "archived" }),
+      block("broken", [wrong("2026-02-30")]),
+    ],
+    TODAY,
+    INTERVALS,
+    REVIEW,
+  );
+  assert.deepEqual(snapshot.redos, []);
+  assert.deepEqual(snapshot.items.find(({ id }) => id === "broken").issues, [
+    "Invalid redo date",
+  ]);
+});
+test("the page names redos in its numbers, its next step and its lines", async (t) => {
+  const pages = [
+    block("a", [wrong(TODAY)]),
+    block("b", [wrong(TODAY)], { next_review: TODAY }),
+    item("c", { next_review: TODAY, last_result: "assisted" }),
+  ];
+  const open = async (redo, list = pages) => {
+    const f = fixture(list, { redo });
+    await mount(t, f);
+    return f.elements().map((p) => p.textContent);
+  };
+  const text = await open(REDO);
+  for (const expected of [
+    "And 1 redo, 5 minutes",
+    "2 reviews and 1 redo ready",
+    "Due now 3",
+    "redo 1 point · 5 minutes",
+    "1 point to redo first",
+    "With hints",
+    "SD Blocks · 2",
+  ])
+    assert.ok(text.includes(expected), expected);
+  assert.ok(!text.some((p) => p.includes("cup-size")), "no point is named");
+  // The last result of a redo is the day of the wrong answer, as recorded.
+  assert.ok(text.includes("2026-11-12"));
+  const undated = await open(REDO, [
+    block("a", [wrong(TODAY, null)], { last_review: "2026-11-10" }),
+  ]);
+  assert.ok(undated.includes("redo 1 point · 5 minutes"));
+  assert.ok(!undated.some((p) => /^2026-11-1[0-6]$/.test(p)), "no guess");
+  const only = await open(REDO, [pages[0]]);
+  assert.ok(only.includes("1 redo ready"));
+  assert.ok(only.includes("Due now 1"));
+  const off = await open(undefined);
+  assert.ok(off.includes("2 items ready for review"));
+  assert.ok(off.includes("Scheduled for today"));
+  assert.ok(!off.some((p) => /\bredo\b/i.test(p)));
 });

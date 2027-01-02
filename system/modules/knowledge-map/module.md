@@ -35,14 +35,15 @@ Shows every practiced knowledge point by topic, with what went wrong first: a ma
 
 - `Learning/Practice/Knowledge Map.md` opens the page. The Knowledge Map card on `Home.md` shows the same totals.
 - `scripts/dashboard/knowledge-map/model.js` reads the records into one shape for every domain: domain, group, point, and results with date, round, outcome and a link to the record. One adapter per `source` does the reading. `view.js` shows that shape and knows nothing about the records.
-- **System Design** (`sd-blocks`): a group is an SD Block and a point is its point in `Learning/Practice/System-Design/Blocks.md`. Results are the `#### Points` lines of its review item. Full designs have no result per point and are left out.
+- **System Design** (`sd-blocks`): a group is an SD Block and a point is its point in `Learning/Practice/System-Design/Blocks.md`. Results are the `#### Points` lines of its review item. A `Redo` entry is one more result of its point, but not a round. Full designs have no result per point and are left out.
 - **Algorithm** (`algorithm`): a group is the `category` of the pattern notes and a point is a pattern note. Its `problems` list connects it to the review items. The bold result line of a round is the outcome. A problem in several patterns appears in each of them and counts once in the totals.
 
 ### Reading the page
 
-- **Coming up again**: the latest result of the point, or of the problem, is not correct.
+- **Coming up again**: the latest result of the point, or of the problem, is not correct. If that result has a mistake note, the page says when instead: **redo on** a date, or **asked first next time** when the point has no redo of its own or the normal round comes first.
 - **2nd time**: the same point was missed again. It does not say that it was the same error.
-- **Remember** is always quoted from the record: the reflection, else the "next time" advice in the feedback that fits the point, else the first useful sentence of the evidence. Nothing is added or reworded, and a missing text is shown as missing.
+- **What you did**, **The gap**, **What is right** and **Remember** come from the `#### Mistakes` note of the result.
+- Without a note, **Remember** is still always quoted from the record: the reflection, else the "next time" advice in the feedback that fits the point, else the first useful sentence of the evidence. Nothing is added or reworded, and a missing text is shown as missing.
 - Points that were never asked appear only as a number, because the next review asks them first.
 - A record that cannot be read or matched is listed on the page, and the Home card says how many problems there are.
 

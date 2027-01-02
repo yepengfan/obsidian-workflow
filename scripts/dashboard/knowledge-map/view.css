@@ -185,6 +185,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.km-both {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 9px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .km-row .km-muted,
 .km-line .km-muted {
   font-variant-numeric: tabular-nums;
@@ -408,6 +418,12 @@
   line-height: 1.6;
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+.mdash .km .km-note p + h2 {
+  margin-top: 12px;
+}
+.mdash .km .km-note .km-keep {
+  font-weight: 600;
 }
 .mdash .km .km-note .km-clamp {
   display: -webkit-box;

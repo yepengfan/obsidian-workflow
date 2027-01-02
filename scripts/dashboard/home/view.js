@@ -16,8 +16,16 @@ function shiftDay(day, days) {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
-function reviewCounts(items, today) {
-  const out = { today: 0, overdue: 0, unstarted: 0, invalid: 0, rounds: 0 };
+/** `redosOf(item)` returns the item's open redos as one entry, or null. */
+function reviewCounts(items, today, redosOf = () => null) {
+  const out = {
+    today: 0,
+    redos: 0,
+    overdue: 0,
+    unstarted: 0,
+    invalid: 0,
+    rounds: 0,
+  };
   for (const p of items) {
     if (!["active", "archived"].includes(p.status)) continue;
     if (Number.isInteger(p.review_count) && p.review_count >= 0)
@@ -31,6 +39,8 @@ function reviewCounts(items, today) {
     if (!day) out.invalid++;
     else if (day === today) out.today++;
     else if (day < today) out.overdue++;
+    const redo = day && redosOf(p);
+    if (redo && !redo.merged && redo.due <= today) out.redos++;
   }
   return out;
 }
@@ -232,7 +242,7 @@ async function renderHome(dv, app, Notice) {
   // The numbers are filled in after the card is shown, so they never hold up Home.
   function renderKnowledgeCard(parent) {
     const page = "Learning/Practice/Knowledge Map.md";
-    const shared = {};
+    const shared = { redo };
     const openAt = (view) => () => {
       if (shared.knowledge) shared.knowledge.memory.place = { view };
     };
@@ -283,6 +293,10 @@ async function renderHome(dv, app, Notice) {
       }),
     );
   }
+  // The redo rules of the review page; without them Home shows no redos.
+  const rules = {};
+  await dv.view("scripts/dashboard/practice-review/redo", rules);
+  const { redo } = rules;
   const daily = group("Daily");
   const review = card(
     daily,
@@ -292,8 +306,24 @@ async function renderHome(dv, app, Notice) {
     "Learning/Practice/Review/00_index.md",
   );
   if (review.active) {
-    const stats = reviewCounts(query("Learning/Practice/Review/Items"), today);
+    const config = dv.page("system/modules/practice-review/module");
+    const stats = reviewCounts(
+      query("Learning/Practice/Review/Items"),
+      today,
+      (item) => {
+        const setting = redo?.redoSetting(config, item.domain);
+        return setting
+          ? redo.redoEntry({
+              redos: redo.openRedos(item.open_points) ?? [],
+              nextReview: dayKey(item.next_review),
+              today,
+              minutes: setting.minutes,
+            })
+          : null;
+      },
+    );
     metric(review.body, stats.today, "Due today");
+    if (stats.redos) metric(review.body, stats.redos, "Redo");
     metric(review.body, stats.overdue, "Overdue");
     metric(review.body, stats.unstarted, "Not started");
     link(

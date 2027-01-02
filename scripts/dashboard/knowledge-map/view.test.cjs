@@ -5,10 +5,15 @@ const path = require("node:path");
 const knowledge = require("./model.js");
 const { ordinal, shortDate } = require("./view.js");
 const {
+  REVIEW,
+  RIGHT_REDO,
+  SWITCHES,
+  WRONG_REDO,
   fakeApp,
   item,
   items,
   modules,
+  notedShop,
   notes,
   round,
 } = require("./fixtures.cjs");
@@ -83,12 +88,12 @@ async function openPage({
     paragraph: (text) => dv.el("p", text),
     page: (name) => getModule(name.match(/modules\/(.+)\/module/)[1]),
     async view(name, input) {
-      run(
-        Function,
-        name.endsWith("/model") ? "model.js" : "../ui/view.js",
-        dv,
-        input,
-      );
+      const file = {
+        "scripts/dashboard/ui": "../ui/view.js",
+        "scripts/dashboard/practice-review/redo": "../practice-review/redo.js",
+        "scripts/dashboard/knowledge-map/model": "model.js",
+      }[name];
+      run(Function, file, dv, input);
     },
   };
   await run(AsyncFunction, "view.js", dv, { app });
@@ -290,4 +295,93 @@ test("dates show another year and times read naturally", () => {
     "22nd",
     "111th",
   ]);
+});
+
+/** The page for the tea shop with mistake notes, with redos turned on. */
+const openNoted = (later, extra, review = REVIEW) =>
+  openPage({
+    app: fakeApp([notedShop(later, extra), ...notes()]),
+    getModule: (id) => ({ ...modules()(id), ...review, domains: SWITCHES }),
+    place: { view: "mistakes" },
+  });
+
+test("a mistake with a note shows the gap, what is right and its redo", async () => {
+  const page = await openNoted();
+  assert.match(
+    page.button("Opening hours").textContent,
+    new RegExp(`^Opening hours Wrong redo on 5 Mar${YEAR} 2 Mar`),
+  );
+  assert.match(
+    page.button("Queue order").textContent,
+    /Partly right asked first next time/,
+  );
+  assert.match(page.button("Cup size").textContent, /Wrong coming up again/);
+  page.press("Opening hours");
+  const notes = page.byClass("km-note").map(({ textContent }) => textContent);
+  assert.deepEqual(notes, [
+    "What you did The shop opens when I wake up. The gap Guests cannot know when that is.",
+    "What is right The shop opens at nine and closes at five. Remember Put the hours on the door.",
+  ]);
+  assert.equal(
+    page.byClass("km-keep")[0].textContent,
+    "Put the hours on the door.",
+  );
+  assert.equal(
+    page.byClass("km-under")[0].textContent,
+    `Wrong Tea Shop · 2 Mar${YEAR} redo on 5 Mar${YEAR}`,
+  );
+  page.press("‹ Mistakes");
+  page.press("Cup size");
+  assert.equal(
+    page.byClass("km-under")[0].textContent,
+    `Wrong Tea Shop · 1 Mar${YEAR}`,
+    "an older mistake looks as before",
+  );
+});
+
+test("the map and its tooltips name redos", async () => {
+  const page = await openNoted([WRONG_REDO]);
+  page.press("Map");
+  const row = page
+    .byClass("km-row")
+    .find(({ textContent }) => textContent.startsWith("Opening hours"));
+  assert.match(
+    row.textContent,
+    new RegExp(`redo on 8 Mar${YEAR} right 0 of 2`),
+  );
+  assert.match(row.children.at(-1).title, /Redo · weak$/);
+  const short = page
+    .byClass("km-again")
+    .find(({ textContent }) => textContent === "asked first");
+  assert.equal(short.title, "asked first next time");
+});
+
+test("a corrected mistake names the day, also in the timeline", async () => {
+  const page = await openNoted([WRONG_REDO, RIGHT_REDO]);
+  page.press("Tea Shop");
+  const days = page.byClass("km-timeline")[0].children;
+  assert.deepEqual(
+    days.slice(2).map(({ textContent }) => textContent),
+    [
+      `5 Mar${YEAR} Redo Opening hours Wrong 2nd time Say both hours.`,
+      `8 Mar${YEAR} Redo Opening hours now right`,
+    ],
+  );
+  page.press("2nd time");
+  const under = () => page.byClass("km-under")[0].textContent;
+  const corrected = `✓ corrected on 8 Mar${YEAR}`;
+  assert.equal(under(), `Wrong Tea Shop · 5 Mar${YEAR} · Redo ${corrected}`);
+  page
+    .all()
+    .find((el) => el.attributes["aria-label"] === "Older")
+    .listeners.click({});
+  assert.equal(under(), `Wrong Tea Shop · 2 Mar${YEAR} ${corrected}`);
+});
+
+test("without the redo setting a noted mistake is only coming up again", async () => {
+  const page = await openNoted([], {}, {});
+  assert.doesNotMatch(page.text(), /redo on|asked first/);
+  page.press("Opening hours");
+  assert.match(page.text(), /coming up again/);
+  assert.match(page.text(), /The gap Guests cannot know/);
 });
