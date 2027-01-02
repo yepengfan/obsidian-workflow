@@ -1073,6 +1073,14 @@ test("designs without a result per point are counted, not shown", () => {
     0,
     ["No results per point yet. 2 earlier designs were saved without them."],
   ]);
+  // A new design that was stopped before its first point is not an earlier one.
+  const early = item("fair", "system-design", "Fair", [
+    unfinished("2026-04-20", {
+      criteria: "- Not met `all_steps_done`: Stopped at the API",
+    }),
+  ]);
+  assert.deepEqual(read(early), [0, ["No results per point yet."]]);
+  assert.deepEqual(read(early, museum()), [1, []]);
   assert.deepEqual(read(old("picnic"), museum()), [
     1,
     ["1 full design left out: no result per point is recorded"],

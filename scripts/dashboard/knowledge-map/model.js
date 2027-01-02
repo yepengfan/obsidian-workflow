@@ -681,8 +681,10 @@ function designAnswers(record, entry, notes) {
 
 function readDesigns({ records }) {
   const groups = [];
-  const practiced = records.filter((record) => record.entries.length);
-  for (const record of practiced) {
+  // Designs from before the results per point are only counted. A new one that
+  // was stopped before its first point has nothing to show or count yet.
+  let unread = 0;
+  for (const record of records) {
     const points = readPoints(record, {
       pattern: RECORDED_ONLY,
       answersOf: (entry, notes) => designAnswers(record, entry, notes),
@@ -690,7 +692,10 @@ function readDesigns({ records }) {
       sceneOf: () => scene(record.prompt),
       settled: true,
     });
-    if (!points.size) continue;
+    if (!points.size) {
+      if (record.rounds.length) unread++;
+      continue;
+    }
     groups.push({
       id: record.id,
       title: record.title,
@@ -704,8 +709,6 @@ function readDesigns({ records }) {
       points: [...points.values()],
     });
   }
-  // Designs from before the results per point are only counted.
-  const unread = practiced.length - groups.length;
   const earlier =
     unread === 1 ? "1 earlier design was" : `${unread} earlier designs were`;
   return {
