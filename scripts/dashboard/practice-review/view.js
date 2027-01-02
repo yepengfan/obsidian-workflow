@@ -112,6 +112,7 @@ function buildSnapshot(pages, today, intervals, review = null) {
       lastReview,
       result,
       unmet,
+      unfinishedOn: dateKey(page.unfinished_on),
       bucket,
       issues,
       redoFirst: redo?.merged ? redo.points : 0,
@@ -400,7 +401,7 @@ function renderDashboard(
   stagePanel.createEl("h2", { text: "Scheduling stages" });
   stagePanel.createEl("p", {
     cls: "pr-caption",
-    text: "Active, practiced items by stage. A pass moves up one stage; a fail keeps the stage.",
+    text: "Active, practiced items by stage. A pass moves up one stage; a fail or an unfinished attempt keeps the stage.",
   });
   const stageMax = Math.max(1, ...snapshot.stages.map((p) => p.count));
   for (const stage of snapshot.stages) {
@@ -634,6 +635,10 @@ function renderDashboard(
         result.createEl("small", {
           cls: "pr-unmet",
           text: `Not met: ${item.unmet.map(criterionLabel).join(", ")}`,
+        });
+      if (item.unfinishedOn)
+        result.createEl("small", {
+          text: `Not finished on ${item.unfinishedOn}`,
         });
       if (item.lastReview) result.createEl("small", { text: item.lastReview });
     }

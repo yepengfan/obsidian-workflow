@@ -573,3 +573,56 @@ test("the page names redos in its numbers, its next step and its lines", async (
   assert.ok(off.includes("Scheduled for today"));
   assert.ok(!off.some((p) => /\bredo\b/i.test(p)));
 });
+
+test("an unfinished attempt is one more line, and its item stays due", async (t) => {
+  const records = [
+    item("tram", {
+      next_review: "2026-11-11",
+      last_review: "2026-11-04",
+      unfinished_on: "2026-11-14",
+    }),
+    // A new problem that was not finished has no round yet.
+    item("lamps", {
+      review_count: 0,
+      last_review: null,
+      last_result: null,
+      next_review: TODAY,
+      unfinished_on: TODAY,
+    }),
+    item("shelf"),
+    item("broken", { unfinished_on: "soon" }),
+  ];
+  const { items, counts, stages } = buildSnapshot(records, TODAY, INTERVALS);
+  assert.deepEqual(
+    items.map(({ id, bucket, unfinishedOn, issues }) => [
+      id,
+      bucket,
+      unfinishedOn,
+      issues.length,
+    ]),
+    [
+      ["tram", "overdue", "2026-11-14", 0],
+      ["lamps", "today", TODAY, 0],
+      ["broken", "upcoming", null, 0],
+      ["shelf", "upcoming", null, 0],
+    ],
+  );
+  assert.deepEqual([counts.unstarted, counts.attempts], [0, 3]);
+  assert.equal(stages[0].count, 3);
+
+  const f = fixture(records, { intervals: INTERVALS });
+  await mount(t, f);
+  const text = f.elements().map((p) => p.textContent);
+  const at = text.indexOf("Not finished on 2026-11-14");
+  assert.deepEqual(text.slice(at - 1, at + 2), [
+    "Passed",
+    "Not finished on 2026-11-14",
+    "2026-11-04",
+  ]);
+  assert.equal(text.filter((p) => /^Not finished on/.test(p)).length, 2);
+  assert.ok(
+    text.some((p) =>
+      p.endsWith("a fail or an unfinished attempt keeps the stage."),
+    ),
+  );
+});

@@ -7,17 +7,23 @@ const { ordinal, shortDate } = require("./view.js");
 const {
   REVIEW,
   RIGHT_REDO,
+  STOPPED_MUSEUM,
   SWITCHES,
   WRONG_REDO,
   archive,
   fakeApp,
   item,
   items,
+  lamps,
   modules,
+  museum,
   notedShop,
   notes,
   pattern,
+  recorded,
   round,
+  tram,
+  workers,
 } = require("./fixtures.cjs");
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
@@ -135,7 +141,7 @@ test("the map lists missed points first and says what is always right", async ()
     page.byClass("km-clean")[0].textContent,
     /^Bakery 3 points · 1 not asked yet$/,
   );
-  assert.match(page.text(), /1 block not studied yet · 1 full design left out/);
+  assert.match(page.text(), /1 block not studied yet$/);
   page.press("Algorithm");
   assert.match(page.text(), /Counting 2 patterns Basket Scan alone 2 of 4/);
   assert.match(page.text(), /Marked Scan alone 1 of 3/);
@@ -262,7 +268,7 @@ test("a paused module or domain and an empty map say so", async () => {
   assert.equal(paused.text(), "Knowledge Map is paused.");
   assert.deepEqual(paused.app.reads, []);
   const off = await openPage({
-    getModule: modules(["algorithm", "sd-blocks"]),
+    getModule: modules(["algorithm", "system-design"]),
   });
   assert.match(off.text(), /No practice domain is turned on/);
   const one = await openPage({
@@ -447,4 +453,212 @@ test("without the redo setting a noted mistake is only coming up again", async (
   page.press("Opening hours");
   assert.match(page.text(), /coming up again/);
   assert.match(page.text(), /The gap Guests cannot know/);
+});
+
+/** The page for problems and a design whose mistakes are only recorded. */
+const openRecorded = (place, records) => {
+  const { items, notes } = recorded(records);
+  return openPage({ app: fakeApp([...items, ...notes]), place });
+};
+const texts = (page, cls) =>
+  page.byClass(cls).map(({ textContent }) => textContent);
+
+test("the Mistakes list names unfinished, noted and hinted problems", async () => {
+  const page = await openRecorded({ view: "mistakes", domain: "algorithm" });
+  assert.deepEqual(
+    page.byClass("km-filters")[0].children.map((node) => node.textContent),
+    ["Not finished 1", "Wrong 0", "Partly right 1", "With hints 1"],
+  );
+  assert.deepEqual(texts(page, "km-entry"), [
+    `Longest Tram Ride Not finished still due LC 9012 · 14 Apr${YEAR} Keep the sum.`,
+    `Street Lamps Partly right LC 9013 · 13 Apr${YEAR} Check what is left over when the loop ends.`,
+    `Earliest Free Worker With hints LC 9011 · 14 Apr${YEAR} Update who is free before you choose.`,
+  ]);
+  page.press("Not finished");
+  assert.equal(page.byClass("km-entry").length, 2);
+  assert.equal(page.button("Longest Tram Ride"), undefined);
+});
+
+test("old records have the filters they had", async () => {
+  const page = await openPage({
+    place: { view: "mistakes", domain: "algorithm" },
+  });
+  assert.deepEqual(
+    page.byClass("km-filters")[0].children.map((node) => node.textContent),
+    ["Wrong 1", "With hints 1"],
+  );
+});
+
+test("a solved problem shows all its notes and no next step", async () => {
+  const page = await openRecorded({ view: "mistakes", domain: "algorithm" });
+  page.press("Earliest Free Worker");
+  assert.deepEqual(texts(page, "km-under"), [
+    `With hints Heaps · Two Heaps · 14 Apr${YEAR}`,
+  ]);
+  const first = "Update who is free before you choose.";
+  const second = "Use a heap for the smallest.";
+  assert.deepEqual(
+    texts(page, "km-note"),
+    [first, second].flatMap((text) => [
+      `What you did Did not think of this: ${text} The gap This was missing: ${text}`,
+      `What is right This is right: ${text} Remember ${text}`,
+    ]),
+  );
+  assert.deepEqual(texts(page, "km-keep"), [first, second]);
+});
+
+test("an unfinished problem is still due on every screen", async () => {
+  const page = await openRecorded({ domain: "algorithm" });
+  const rows = () => texts(page, "km-row");
+  assert.deepEqual(rows(), [
+    "Sliding Window still due alone 1 of 2",
+    "Sweep from the Left alone 1 of 1",
+    "Two Heaps alone 1 of 2",
+  ]);
+  const [row] = page.byClass("km-row");
+  assert.equal(
+    row.children.at(-1).title,
+    `LC 9012 · 2 Apr${YEAR} · Round 1 · Passed\nLC 9012 · 14 Apr${YEAR} · Not finished`,
+  );
+  page.press("Ranges");
+  assert.match(page.text(), /Longest Tram Ride Not finished · first time/);
+  page.press("Longest Tram Ride");
+  assert.deepEqual(texts(page, "km-under"), [
+    `Not finished Ranges · Sliding Window · 14 Apr${YEAR} still due`,
+  ]);
+
+  const solved = await openRecorded({ view: "mistakes", domain: "algorithm" }, [
+    tram([round("2026-04-16", 2, "Passed")]),
+  ]);
+  assert.doesNotMatch(solved.text(), /still due/);
+  solved.press("Longest Tram Ride");
+  assert.deepEqual(texts(solved, "km-under"), [
+    `Not finished Ranges · Sliding Window · 14 Apr${YEAR} ✓ corrected on 16 Apr${YEAR}`,
+  ]);
+
+  const archived = await openRecorded(
+    { view: "mistakes", domain: "algorithm" },
+    [tram([], { status: "archived" })],
+  );
+  assert.doesNotMatch(archived.text(), /still due/);
+  assert.deepEqual(texts(archived, "km-archived"), ["archived"]);
+});
+
+test("the newer and older buttons tell two attempts of one day apart", async () => {
+  const again = tram().text.slice(tram().text.indexOf("### 2026-04-14"));
+  const page = await openRecorded({ view: "mistakes", domain: "algorithm" }, [
+    tram([again.replaceAll("Keep the sum.", "Move one end at a time.")]),
+  ]);
+  page.press("Longest Tram Ride");
+  const step = (label) =>
+    page
+      .all()
+      .find((el) => el.attributes["aria-label"] === label)
+      .listeners.click({});
+  const shown = () => [
+    texts(page, "km-keep")[0],
+    page.byClass("km-pager")[0].children[1].textContent,
+  ];
+  assert.deepEqual(shown(), ["Move one end at a time.", "1 of 2"]);
+  step("Older");
+  assert.deepEqual(shown(), ["Keep the sum.", "2 of 2"]);
+  step("Newer");
+  assert.deepEqual(shown(), ["Move one end at a time.", "1 of 2"]);
+});
+
+test("full designs have their own tab, timeline and mistakes", async () => {
+  const page = await openRecorded({ domain: "full-designs" }, [
+    museum([STOPPED_MUSEUM]),
+  ]);
+  assert.deepEqual(
+    page.byClass("km-domains")[0].children.map((node) => node.textContent),
+    ["System Design", "Full designs", "Algorithm"],
+  );
+  assert.deepEqual(texts(page, "km-card"), [
+    [
+      "Museum Audio Guide 5 points",
+      "Offline copies still due right 0 of 2",
+      "Data flow still due right 0 of 1",
+      "Correct a recording right 1 of 2",
+      "API right 0 of 1",
+      "1 always right",
+    ].join(" "),
+  ]);
+  page.press("Museum Audio Guide");
+  assert.deepEqual(texts(page, "km-under"), ["2 rounds · 5 points asked"]);
+  assert.deepEqual(
+    page
+      .byClass("km-timeline")[0]
+      .children.map(({ children }) => children[0].textContent),
+    [
+      `10 Apr${YEAR} Round 1 · 1 point right`,
+      `14 Apr${YEAR} Round 2 · 1 other point right`,
+      `20 Apr${YEAR} Not finished`,
+    ],
+  );
+  assert.match(page.text(), /Offline copies Not finished 2nd time/);
+  assert.match(page.text(), /Correct a recording now right/);
+  page.press("2nd time");
+  const under = () => texts(page, "km-under")[0];
+  assert.equal(
+    under(),
+    `Not finished Museum Audio Guide · 20 Apr${YEAR} still due`,
+  );
+  assert.match(page.text(), /Design an audio guide for a museum/);
+  page.press("‹ Museum");
+  page.press("Correct a recording");
+  assert.equal(
+    under(),
+    `Partly right Museum Audio Guide · 14 Apr${YEAR} ✓ corrected on 20 Apr${YEAR}`,
+  );
+});
+
+test("a design tab without results per point says so", async () => {
+  const page = await openPage({ place: { domain: "full-designs" } });
+  assert.deepEqual(texts(page, "mdash-empty"), [
+    "No results per point yet. 1 earlier design was saved without them.",
+  ]);
+  assert.deepEqual(texts(page, "km-notes"), []);
+});
+
+test("the Mistakes tab opens where something is still due", async () => {
+  const page = await openRecorded({ view: "mistakes" }, [
+    lamps(),
+    workers(),
+    museum([STOPPED_MUSEUM]),
+  ]);
+  assert.ok(page.button("Offline copies"));
+});
+
+test("the timeline says solved alone only when it was not so before", async () => {
+  const solved = (n) =>
+    round(`2026-04-2${n}`, n, "Passed", {
+      criteria: "- Met `no_substantive_help`: No help",
+    });
+  const noted = lamps().text.slice(lamps().text.indexOf("### 2026-04-13"));
+  const failed = round("2026-04-12", 1, "Failed");
+  const last = async (...entries) => {
+    const page = await openRecorded({ domain: "algorithm", topic: "Ranges" }, [
+      item("lc-9013", "algorithm", "LC 9013 - Street Lamps", entries),
+    ]);
+    return texts(page, "km-word").at(-1);
+  };
+  assert.equal(await last(noted, solved(2)), "now without a mistake");
+  assert.equal(await last(failed, noted, solved(3)), "now without a mistake");
+  assert.equal(await last(failed, solved(2)), "now solved alone");
+  assert.equal(
+    await last(
+      noted,
+      round("2026-04-14", 2, "Passed", {
+        criteria: "- Recorded `no_substantive_help`: One hint",
+      }),
+      solved(3),
+    ),
+    "now solved alone",
+  );
+  const tramPage = await openRecorded(
+    { domain: "algorithm", topic: "Ranges" },
+    [tram([solved(2)])],
+  );
+  assert.equal(texts(tramPage, "km-word").at(-1), "now solved alone");
 });

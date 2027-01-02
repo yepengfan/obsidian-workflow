@@ -4,8 +4,10 @@
 //
 // domain -> groups -> points -> results. A result is one recorded answer:
 //   { date, round, outcome, word, subject, record, mistake }
-// A redo of a single wrong point is a result too; it has redo: true instead of
-// a round number.
+// A redo of a single wrong point and an unfinished attempt are results too; they
+// have redo: true or unfinished: true instead of a round number. `settled` means
+// that nothing asks this mistake again, and `alone` that the problem was still
+// solved without help. `order` is the place of the entry in its record.
 // `subject` is what was answered: the point itself, or the algorithm problem
 // that practises the point. Mistakes, "coming up again" and totals follow the
 // subject, so a problem that belongs to several points is counted once.
@@ -19,8 +21,9 @@ const { dateKey, openRedos, redoEntry, redoSetting } =
 const ITEMS = "Learning/Practice/Review/Items/";
 const MODULE = "knowledge-map";
 
-// Worst first. `right` is the only outcome that is not a mistake.
-const OUTCOMES = ["wrong", "partial", "hints", "right"];
+// Worst first. `right` is the only outcome that is not a mistake, and `open` is
+// an attempt that was not finished.
+const OUTCOMES = ["open", "wrong", "partial", "hints", "right"];
 const isMistake = (result) => result.outcome !== "right";
 const severity = (outcome) => OUTCOMES.length - OUTCOMES.indexOf(outcome);
 const worst = (results) =>
@@ -32,15 +35,20 @@ const worst = (results) =>
 
 // ── Record text ──
 
-// A round or a redo is a dated heading followed by its bold result line. Other
-// lines that look like a heading are learner text. The MCP server reads them
-// the same way.
+// A round, a redo or an unfinished attempt is a dated heading followed by its
+// bold result line. Other lines that look like a heading are learner text. The
+// MCP server reads them the same way.
 const ROUND =
   /^### ((\d{4}-\d{2}-\d{2}) · (?:Round (\d+)|第 (\d+) 轮))[ \t]*\r?\n\s*\*\*([^*\n]+)\*\* · /gmu;
 const REDO =
   /^### ((\d{4}-\d{2}-\d{2}) · Redo ([a-z0-9-]+))[ \t]*\r?\n\s*\*\*(?:Right|Partly right|Wrong)\*\* · \d+ min · /gmu;
+const UNFINISHED =
+  /^### ((\d{4}-\d{2}-\d{2}) · Not finished)[ \t]*\r?\n\s*\*\*(Not finished)\*\* · /gmu;
 const SECTIONS = {
   criteria: ["Pass criteria"],
+  // The server writes the first form of each.
+  dives: ["Deep Dives", "Deep dives"],
+  cores: ["Core blocks", "Core Blocks"],
   points: ["Points"],
   redo: ["Redo result"],
   mistakes: ["Mistakes"],
@@ -58,35 +66,37 @@ const FREE_TEXT = ["reflection", "submission", "feedback"].flatMap(
   (name) => SECTIONS[name],
 );
 // Newer sections, so an older text may contain such a line by chance.
-const BEFORE_FREE_TEXT = [...SECTIONS.redo, ...SECTIONS.mistakes];
+const BEFORE_FREE_TEXT = ["dives", "cores", "redo", "mistakes"].flatMap(
+  (name) => SECTIONS[name],
+);
 
 /**
- * Every round and redo in the order of the record. `redo` is the redone point.
- * `redos` is how many redos the properties name, and only the last ones are
- * read: once an item can have redos, the server escapes learner text that looks
- * like one, so an older one is text.
+ * Every round, redo and unfinished attempt in the order of the record. `redo`
+ * is the redone point. `redos` and `unfinished` are how many of each the
+ * properties name, and only the last ones are read: once an item can have them,
+ * the server escapes learner text that looks like one, so an older one is text.
  */
-function parseEntries(text, redos) {
-  const rounds = [...text.matchAll(ROUND)].map((match) => ({
-    start: match.index,
+function parseEntries(text, { redos, unfinished }) {
+  const last = (pattern, n) => (n ? [...text.matchAll(pattern)].slice(-n) : []);
+  const found = [
+    ...[...text.matchAll(ROUND)].map((match) => [
+      match,
+      { round: Number(match[3] ?? match[4]), word: match[5].trim() },
+    ]),
+    ...last(REDO, redos).map((match) => [match, { redo: match[3] }]),
+    ...last(UNFINISHED, unfinished).map((match) => [
+      match,
+      { unfinished: true, word: match[3] },
+    ]),
+  ].sort(([a], [b]) => a.index - b.index);
+  return found.map(([match, entry], order) => ({
     heading: match[1],
     date: match[2],
-    round: Number(match[3] ?? match[4]),
-    word: match[5].trim(),
+    ...entry,
+    order,
+    last: order === found.length - 1,
+    text: text.slice(match.index, found[order + 1]?.[0].index ?? text.length),
   }));
-  const redone = [...text.matchAll(REDO)].map((match) => ({
-    start: match.index,
-    heading: match[1],
-    date: match[2],
-    redo: match[3],
-  }));
-  return [...rounds, ...(redos ? redone.slice(-redos) : [])]
-    .sort((a, b) => a.start - b.start)
-    .map(({ start, ...entry }, index, entries) => ({
-      ...entry,
-      order: index,
-      text: text.slice(start, entries[index + 1]?.start ?? text.length),
-    }));
 }
 
 /** The text below one of the entry's own headings, or null when it has none. */
@@ -289,22 +299,27 @@ function sceneParagraph(text) {
 
 // ── Mistake notes ──
 
-const NOTE_HEADING =
+// SD Blocks say when a missed point is asked again. The other kinds of practice
+// ask no single mistake again, and their headings always have a written note.
+const ASKED_AGAIN =
   /^##### `([a-z0-9-]+)` · (?:wrong|partly right) · (?:redo \d{4}-\d{2}-\d{2}|first next time)\s*$/;
+const RECORDED_ONLY = /^##### `([a-z0-9-]+)`(?: · (?:wrong|partly right))?\s*$/;
 const NOTE_LINE = /^- (You|Right|Gap|Remember): (.*\S)\s*$/;
+const NOTE_LINES = ["you", "right", "gap", "remember"];
 
 /**
- * The notes of one round or redo by point: what was answered, what is right,
- * the gap and the line to remember. A point without a written
- * note has only its heading. Rounds from before the notes have none.
+ * The mistake notes of one entry by id: what was answered, what is right, the
+ * gap and the line to remember. `pattern` is the form of their headings. A
+ * point of an SD Block without a written note has only its heading. Entries
+ * from before the notes have none.
  */
-function readNotes(record, entry) {
+function readNotes(record, entry, pattern) {
   const notes = new Map();
   let note = null;
   let readable = true;
   for (const line of (section(entry, "mistakes") ?? "").split(/\r?\n/)) {
     if (!line.trim()) continue;
-    const heading = line.match(NOTE_HEADING);
+    const heading = line.match(pattern);
     const text = line.match(NOTE_LINE);
     if (heading && !notes.has(heading[1])) {
       note = {};
@@ -315,6 +330,11 @@ function readNotes(record, entry) {
       if (line.startsWith("#")) note = null;
     }
   }
+  if (
+    pattern === RECORDED_ONLY &&
+    [...notes.values()].some((note) => NOTE_LINES.some((line) => !note[line]))
+  )
+    readable = false;
   if (!readable)
     record.report(`${entry.heading} has a mistake note that cannot be read.`);
   return notes;
@@ -328,9 +348,12 @@ const byTime = (a, b) =>
 
 /** One review item with its history and everything about it that cannot be trusted. */
 function readRecord({ path, name, frontmatter, text }) {
-  const named = [frontmatter?.redo_ids ?? []].flat().length;
+  const named = {
+    redos: [frontmatter?.redo_ids ?? []].flat().length,
+    unfinished: [frontmatter?.unfinished_ids ?? []].flat().length,
+  };
   const entries = parseEntries(text, named);
-  const rounds = entries.filter((entry) => !entry.redo);
+  const rounds = entries.filter((entry) => !entry.redo && !entry.unfinished);
   const issues = [];
   const report = (reason) => issues.push({ path, name, reason });
   if (!frontmatter)
@@ -342,9 +365,15 @@ function readRecord({ path, name, frontmatter, text }) {
     report(
       `Its properties say ${expected} ${expected === 1 ? "round" : "rounds"}, but ${rounds.length} could be read.`,
     );
-  if (entries.length - rounds.length !== named)
+  const redone = entries.filter((entry) => entry.redo).length;
+  if (redone !== named.redos)
     report(
-      `Its properties name ${count(named, "redo")}, but ${entries.length - rounds.length} could be read.`,
+      `Its properties name ${count(named.redos, "redo")}, but ${redone} could be read.`,
+    );
+  const unfinished = entries.filter((entry) => entry.unfinished).length;
+  if (unfinished !== named.unfinished)
+    report(
+      `Its properties name ${count(named.unfinished, "unfinished attempt")}, but ${unfinished} could be read.`,
     );
   const openPoints = frontmatter.open_points ?? [];
   const redos = openRedos(openPoints);
@@ -372,9 +401,30 @@ function readRecord({ path, name, frontmatter, text }) {
     report,
   };
 }
-const recordLink = (record, round) => `${record.path}#${round.heading}`;
 
-// ── System Design: SD Blocks and their points ──
+/** What a result and a line of the timeline say about their entry. */
+const entryOf = (record, { date, order, heading, ...entry }) => ({
+  date,
+  ...(entry.redo
+    ? { redo: true }
+    : entry.unfinished
+      ? { unfinished: true }
+      : { round: entry.round }),
+  order,
+  record: `${record.path}#${heading}`,
+});
+
+/** One recorded answer. */
+const resultOf = (record, entry, { word, outcome, subject }) => ({
+  ...entryOf(record, entry),
+  word,
+  outcome,
+  subject,
+  // An unfinished attempt leaves its item due until the next entry.
+  ...(entry.unfinished && !entry.last && { settled: true }),
+});
+
+// ── Practice with a result per point ──
 
 const BLOCKS = "Learning/Practice/System-Design/Blocks.md";
 const POINT_OUTCOMES = { mastered: "right", partial: "partial", weak: "wrong" };
@@ -412,24 +462,14 @@ function pointName(id, meaning) {
   );
 }
 
-/** The point lines of one round, or the single one of a redo. */
-function readPoints(record, round) {
-  const name = round.redo ? "redo" : "points";
-  const text = section(round, name);
-  if (text === null) {
-    record.report(`${round.heading} has no ${SECTIONS[name][0]} section.`);
-    return [];
-  }
+/** The result lines of one section by id; `accepts` can refuse an id. */
+function readResults(record, entry, text, accepts = () => true) {
   const found = new Map();
   for (const line of text.split(/\r?\n/).filter((line) => line.trim())) {
     const match = line.match(/^- (\S+) `([a-z0-9-]+)`:\s*(.*)$/);
     const outcome = match && POINT_OUTCOMES[match[1]];
-    if (
-      !outcome ||
-      found.has(match[2]) ||
-      (round.redo && round.redo !== match[2])
-    )
-      record.report(`${round.heading} has a point that cannot be read.`);
+    if (!outcome || found.has(match[2]) || !accepts(match[2]))
+      record.report(`${entry.heading} has a point that cannot be read.`);
     else
       found.set(match[2], {
         id: match[2],
@@ -438,8 +478,89 @@ function readPoints(record, round) {
         evidence: plain(match[3]),
       });
   }
-  if (!found.size) record.report(`${round.heading} has no readable points.`);
-  return [...found.values()];
+  if (!found.size) record.report(`${entry.heading} has no readable points.`);
+  return found;
+}
+
+/**
+ * The points of one record with their results. `answersOf(entry, notes)` gives
+ * the answers of an entry, `describe(id)` names a point, and `sceneOf(entry,
+ * note)` reminds of the situation. With `settled`, no mistake is asked again.
+ */
+function readPoints(
+  record,
+  { pattern, answersOf, describe, sceneOf, settled = false },
+) {
+  const points = new Map();
+  for (const entry of record.entries) {
+    const notes = readNotes(record, entry, pattern);
+    const contexts = new Map();
+    for (const { id, word, outcome, evidence } of answersOf(entry, notes)) {
+      if (!points.has(id))
+        points.set(id, {
+          id: `${record.path}#${id}`,
+          ...describe(id),
+          results: [],
+        });
+      const point = points.get(id);
+      const result = resultOf(record, entry, {
+        word,
+        outcome,
+        subject: {
+          id: point.id,
+          name: point.name,
+          label: "",
+          archived: record.archived,
+        },
+      });
+      if (settled && !entry.unfinished) result.settled = true;
+      point.results.push(result);
+      if (isMistake(result))
+        contexts.set(result, {
+          note: notes.get(id),
+          evidence,
+          text: `${point.name} ${point.meaning} ${evidence}`,
+        });
+    }
+    const missed = [...contexts];
+    if (!missed.length) continue;
+    const feedback = readFeedback(entry);
+    const reflections = shareReflection(
+      readReflection(entry),
+      missed.map(([, context]) => context.text),
+    );
+    missed.forEach(([result, { note, evidence, text }], index) => {
+      result.mistake = {
+        scene: sceneOf(entry, note),
+        did: note?.you ?? (evidence || null),
+        key: note?.remember
+          ? { text: note.remember, from: "note" }
+          : keyLine({
+              reflections: reflections[index],
+              feedback,
+              evidence,
+              context: text,
+              alone: missed.length === 1,
+            }),
+        ...(note && { notes: [note] }),
+      };
+    });
+  }
+  return points;
+}
+
+// ── System Design: SD Blocks and their points ──
+
+/** The point lines of one round, or the single one of a redo. */
+function blockAnswers(record, entry) {
+  const name = entry.redo ? "redo" : "points";
+  const text = section(entry, name);
+  if (text === null) {
+    record.report(`${entry.heading} has no ${SECTIONS[name][0]} section.`);
+    return [];
+  }
+  const accepts = (id) => !entry.redo || entry.redo === id;
+  return [...readResults(record, entry, text, accepts).values()];
 }
 
 /**
@@ -459,7 +580,7 @@ function addStates(record, points, { redoing, today }) {
   for (const [id, point] of points) {
     const { mistake } = point.results.at(-1);
     const open = record.open.get(id);
-    if (mistake?.note && open)
+    if (mistake?.notes && open)
       mistake.state = { redo: merged ? null : dateKey(open.due) };
   }
 }
@@ -475,93 +596,37 @@ function readSystemDesign({ records, notes, redoing, today }) {
       reason: "The block map is missing or cannot be read.",
     });
   const groups = [];
-  for (const record of records.filter((r) => r.rounds.length)) {
+  for (const record of records.filter((r) => r.entries.length)) {
     const block = blocks.get(record.id.replace(/^sdb-/, ""));
     if (!block && blocks.size)
       record.report("Its block is not in the block map.");
-    const points = new Map();
-    const unknown = new Set();
-    for (const round of record.entries) {
-      const answered = readPoints(record, round);
-      const notes = readNotes(record, round);
-      const contexts = new Map();
-      for (const { id, word, outcome, evidence } of answered) {
-        if (!points.has(id)) {
-          const meaning = block?.points.get(id) ?? "";
-          if (block && !meaning) unknown.add(id);
-          const name = pointName(id, meaning);
-          points.set(id, {
-            id: `${record.path}#${id}`,
-            name,
-            meaning,
-            results: [],
-          });
-        }
-        const point = points.get(id);
-        const result = {
-          date: round.date,
-          ...(round.redo ? { redo: true } : { round: round.round }),
-          order: round.order,
-          word,
-          outcome,
-          subject: {
-            id: point.id,
-            name: point.name,
-            label: "",
-            archived: record.archived,
-          },
-          record: recordLink(record, round),
-        };
-        point.results.push(result);
-        if (isMistake(result))
-          contexts.set(result, {
-            note: notes.get(id),
-            evidence,
-            text: `${point.name} ${point.meaning} ${evidence}`,
-          });
-      }
-      const missed = [...contexts];
-      if (!missed.length) continue;
-      const feedback = readFeedback(round);
-      const reflections = shareReflection(
-        readReflection(round),
-        missed.map(([, context]) => context.text),
-      );
-      missed.forEach(([result, { note, evidence, text }], index) => {
-        const submission = section(round, "submission");
-        result.mistake = {
-          scene: note ? sceneParagraph(submission) : scene(submission),
-          did: note?.you ?? (evidence || null),
-          key: note?.remember
-            ? { text: note.remember, from: "note" }
-            : keyLine({
-                reflections: reflections[index],
-                feedback,
-                evidence,
-                context: text,
-                alone: missed.length === 1,
-              }),
-          ...(note && { note }),
-        };
-      });
-    }
+    const points = readPoints(record, {
+      pattern: ASKED_AGAIN,
+      answersOf: (entry) => blockAnswers(record, entry),
+      describe: (id) => {
+        const meaning = block?.points.get(id) ?? "";
+        return { name: pointName(id, meaning), meaning };
+      },
+      sceneOf: (entry, note) => {
+        const submission = section(entry, "submission");
+        return note ? sceneParagraph(submission) : scene(submission);
+      },
+    });
+    const unknown = block
+      ? [...points.keys()].filter((id) => !block.points.has(id))
+      : [];
     addStates(record, points, { redoing, today });
     for (const id of unknown)
       record.report(`The point ${id} is not in the block map.`);
     groups.push({
       id: record.id,
       title: record.title,
-      entries: record.entries.map(({ date, round, redo, order, heading }) => ({
-        date,
-        ...(redo ? { redo: true } : { round }),
-        order,
-        record: `${record.path}#${heading}`,
-      })),
+      entries: record.entries.map((entry) => entryOf(record, entry)),
       record: record.path,
       info: [
         count(record.rounds.length, "round"),
         block
-          ? `${points.size - unknown.size} of ${block.points.size} points asked`
+          ? `${points.size - unknown.length} of ${block.points.size} points asked`
           : `${count(points.size, "point")} asked`,
       ],
       unasked: block
@@ -581,6 +646,84 @@ function readSystemDesign({ records, notes, redoing, today }) {
   };
 }
 
+// ── Full designs: one problem and what its rounds examined ──
+
+/**
+ * The deep dives and core blocks that one entry examined. A note about
+ * something else, such as a step, is a point of its own. What is not right in
+ * an unfinished attempt is not finished either.
+ */
+function designAnswers(record, entry, notes) {
+  const answers = new Map();
+  for (const name of ["dives", "cores"]) {
+    const text = section(entry, name);
+    if (text === null) continue;
+    for (const [id, answer] of readResults(record, entry, text)) {
+      const other = answers.get(id);
+      if (!other || severity(answer.outcome) > severity(other.outcome))
+        answers.set(id, answer);
+    }
+  }
+  for (const id of notes.keys())
+    if (!answers.has(id))
+      answers.set(id, {
+        id,
+        word: "partial",
+        outcome: "partial",
+        evidence: "",
+      });
+  return [...answers.values()].map((answer) =>
+    entry.unfinished && isMistake(answer)
+      ? { ...answer, outcome: "open" }
+      : answer,
+  );
+}
+
+function readDesigns({ records }) {
+  const groups = [];
+  // Designs from before the results per point are only counted. A new one that
+  // was stopped before its first point has nothing to show or count yet.
+  let unread = 0;
+  for (const record of records) {
+    const points = readPoints(record, {
+      pattern: RECORDED_ONLY,
+      answersOf: (entry, notes) => designAnswers(record, entry, notes),
+      describe: (id) => ({ name: pointName(id, "API"), meaning: "" }),
+      sceneOf: () => scene(record.prompt),
+      settled: true,
+    });
+    if (!points.size) {
+      if (record.rounds.length) unread++;
+      continue;
+    }
+    groups.push({
+      id: record.id,
+      title: record.title,
+      entries: record.entries.map((entry) => entryOf(record, entry)),
+      record: record.path,
+      info: [
+        count(record.rounds.length, "round"),
+        `${count(points.size, "point")} asked`,
+      ],
+      unasked: 0,
+      points: [...points.values()],
+    });
+  }
+  const earlier =
+    unread === 1 ? "1 earlier design was" : `${unread} earlier designs were`;
+  return {
+    groups,
+    issues: [],
+    empty: `No results per point yet.${unread ? ` ${earlier} saved without them.` : ""}`,
+    notes:
+      groups.length && unread
+        ? [
+            `${count(unread, "full design")} left out: no result per point is recorded`,
+          ]
+        : [],
+  };
+}
+
 // ── Algorithm: pattern categories and their patterns ──
 
 const PATTERNS = "Learning/Practice/Algorithm/Patterns/";
@@ -593,6 +736,20 @@ const ROUND_OUTCOMES = {
   Failed: "wrong",
 };
 const UNMATCHED = "No matching pattern";
+const HELPED = /^- Recorded `no_substantive_help`:/m;
+
+/**
+ * How a problem went in one entry, or undefined when the record does not say.
+ * Help and mistakes on the way no longer fail a round; they are only recorded.
+ */
+function problemOutcome(entry, notes) {
+  if (entry.unfinished) return "open";
+  if (entry.word === "Passed") {
+    if (HELPED.test(section(entry, "criteria") ?? "")) return "hints";
+    if (notes.length) return "partial";
+  }
+  return ROUND_OUTCOMES[entry.word];
+}
 
 /** A problem's results, which are the same in every pattern it belongs to. */
 function readProblem(record) {
@@ -604,35 +761,39 @@ function readProblem(record) {
     archived: record.archived,
   };
   const results = [];
-  for (const round of record.rounds) {
-    const outcome = ROUND_OUTCOMES[round.word];
+  for (const entry of record.entries.filter((entry) => !entry.redo)) {
+    const notes = [...readNotes(record, entry, RECORDED_ONLY).values()];
+    const outcome = problemOutcome(entry, notes);
     if (!outcome) {
       record.report(
-        `${round.heading} has the result "${round.word}", which does not say how it was solved.`,
+        `${entry.heading} has the result "${entry.word}", which does not say how it was solved.`,
       );
       continue;
     }
-    const result = {
-      date: round.date,
-      round: round.round,
-      order: round.order,
-      word: round.word,
+    const result = resultOf(record, entry, {
+      word: entry.word,
       outcome,
       subject,
-      record: recordLink(record, round),
-    };
+    });
+    // A solved problem is not asked again because of a mistake on the way.
+    if (isMistake(result) && entry.word === "Passed") result.settled = true;
+    if (outcome === "partial") result.alone = true;
     if (isMistake(result)) {
-      const feedback = readFeedback(round);
+      const feedback = readFeedback(entry);
+      const [first] = notes;
       result.mistake = {
         scene: scene(record.prompt),
-        did: feedback.text || null,
-        key: keyLine({
-          reflections: remarks(readReflection(round)),
-          feedback,
-          evidence: feedback.text,
-          context: `${subject.name} ${feedback.text}`,
-          alone: true,
-        }),
+        did: first?.you ?? (feedback.text || null),
+        key: first?.remember
+          ? { text: first.remember, from: "note" }
+          : keyLine({
+              reflections: remarks(readReflection(entry)),
+              feedback,
+              evidence: feedback.text,
+              context: `${subject.name} ${feedback.text}`,
+              alone: true,
+            }),
+        ...(first && { notes }),
       };
     }
     results.push(result);
@@ -652,7 +813,7 @@ function insight(text) {
 
 function readAlgorithm({ records, notes }) {
   const problems = new Map();
-  for (const record of records.filter((r) => r.rounds.length)) {
+  for (const record of records.filter((r) => r.entries.length)) {
     const problem = readProblem(record);
     if (problem.results.length) problems.set(problem.key, problem);
   }
@@ -746,7 +907,8 @@ function readAlgorithm({ records, notes }) {
 // ── Domains ──
 
 // To add a kind of practice, add its adapter here and its switch to the
-// module's `domains`. `notes` are the files it needs besides the review items.
+// module's `domains`. `notes` are the files it needs besides the review items,
+// and `mistakes` the outcomes that are listed even when there are none.
 const ADAPTERS = {
   "sd-blocks": {
     label: "System Design",
@@ -759,6 +921,18 @@ const ADAPTERS = {
     },
     notes: [BLOCKS],
     read: readSystemDesign,
+  },
+  "system-design": {
+    label: "Full designs",
+    mistakes: ["open", "wrong", "partial"],
+    words: {
+      point: "point",
+      points: "Points",
+      right: "right",
+      always: "right",
+    },
+    notes: [],
+    read: readDesigns,
   },
   algorithm: {
     label: "Algorithm",
@@ -794,9 +968,11 @@ function mistakesOf(points) {
     .map(({ subject, points, results }) => {
       const sorted = [...results].sort(byTime);
       const missed = sorted.filter(isMistake).reverse();
-      const open = isMistake(sorted.at(-1));
+      const last = sorted.at(-1);
+      const open = isMistake(last) && !last.settled;
       // Nothing asks an archived item again.
-      const again = open && !subject.archived;
+      const asked = open && !subject.archived;
+      const again = asked && last.outcome !== "open";
       return {
         subject,
         points,
@@ -804,7 +980,9 @@ function mistakesOf(points) {
         missed,
         outcome: worst(missed),
         again,
-        archived: open && !again,
+        // An unfinished attempt: the whole item is still due.
+        due: asked && !again,
+        archived: open && !asked,
         // When it is asked again, if the record says so.
         state: (again && missed[0].mistake.state) || null,
       };
@@ -812,7 +990,7 @@ function mistakesOf(points) {
     .filter((entry) => entry.missed.length)
     .sort(
       (a, b) =>
-        b.again - a.again ||
+        (b.again || b.due) - (a.again || a.due) ||
         severity(b.outcome) - severity(a.outcome) ||
         b.missed.length - a.missed.length,
     );
@@ -820,9 +998,9 @@ function mistakesOf(points) {
 
 /**
  * What happened in a group, oldest first: every mistake, and the first right
- * answer after one. A group with entries of its own shows each round and redo,
- * and only counts the other right points; otherwise there is one entry per
- * eventful day.
+ * answer after one, with that mistake as `after`. A group with entries of its own shows each of them, and
+ * only counts the other right points; otherwise there is one entry per eventful
+ * day.
  */
 function timelineOf(group) {
   const entries = new Map();
@@ -848,33 +1026,46 @@ function timelineOf(group) {
   );
   for (const mistake of mistakes) {
     let times = 0;
-    let open = false;
+    let after = null;
     for (const result of mistake.history) {
       if (isMistake(result)) {
         times++;
-        open = true;
+        after = result;
         place(result).events.push({ result, mistake, times });
-      } else if (open) {
-        open = false;
+      } else if (after) {
         const at = place(result);
-        at.events.push({ result, mistake, times: 0 });
+        at.events.push({ result, mistake, times: 0, after });
+        after = null;
         if (group.entries) at.right--;
       }
     }
   }
-  const order = ({ times }) => (times > 1 ? 0 : times === 1 ? 1 : 2);
-  for (const { events } of entries.values())
-    events.sort((a, b) => order(a) - order(b));
+  for (const { events } of entries.values()) {
+    // Repeated mistakes first, but never before an earlier attempt of that day.
+    const ranks = new Map();
+    const reached = new Map();
+    for (const event of events) {
+      const rank = event.times > 1 ? 0 : event.times === 1 ? 1 : 2;
+      const { mistake } = event;
+      reached.set(mistake, Math.max(rank, reached.get(mistake) ?? 0));
+      ranks.set(event, reached.get(mistake));
+    }
+    events.sort((a, b) => ranks.get(a) - ranks.get(b));
+  }
   return [...entries.values()].sort(byTime);
 }
 
+/**
+ * The numbers of the Home card. An unfinished attempt has no number of its own,
+ * so its item counts by the worst of its other mistakes.
+ */
 function summarize(domains) {
   const totals = { wrong: 0, partial: 0, hints: 0, again: 0 };
-  for (const domain of domains)
-    for (const { outcome, again } of domain.mistakes) {
-      totals[outcome]++;
-      if (again) totals.again++;
-    }
+  for (const { missed, again } of domains.flatMap(({ mistakes }) => mistakes)) {
+    const outcome = worst(missed.filter(({ outcome }) => outcome !== "open"));
+    if (outcome !== "right") totals[outcome]++;
+    if (again) totals.again++;
+  }
   return totals;
 }
 
@@ -918,24 +1109,31 @@ function buildMap({
     });
     for (const group of read.groups) {
       group.mistakes = mistakesOf(group.points);
-      group.again = group.mistakes.some((mistake) => mistake.again);
+      group.waiting = group.mistakes.some(({ again, due }) => again || due);
     }
-    // Topics with something coming up again come first, then most mistakes.
+    // Topics with something still to do come first, then most mistakes.
     read.groups.sort(
       (a, b) =>
-        b.again - a.again ||
+        b.waiting - a.waiting ||
         b.mistakes.length - a.mistakes.length ||
         a.title.localeCompare(b.title),
+    );
+    // Counted over the whole domain, so a shared problem counts once.
+    const mistakes = mistakesOf(read.groups.flatMap((group) => group.points));
+    const occurs = new Set(
+      mistakes.flatMap(({ missed }) => missed.map(({ outcome }) => outcome)),
     );
     domains.push({
       id,
       label: adapter.label,
       words: adapter.words,
-      outcomes: adapter.mistakes,
+      outcomes: OUTCOMES.filter(
+        (outcome) => adapter.mistakes.includes(outcome) || occurs.has(outcome),
+      ),
       groups: read.groups,
-      // Counted over the whole domain, so a shared problem counts once.
-      mistakes: mistakesOf(read.groups.flatMap((group) => group.points)),
-      notes: [...read.notes, ...designNote(id, records)],
+      mistakes,
+      empty: read.empty ?? "No rounds are recorded yet.",
+      notes: read.notes,
       issues: [...read.issues, ...own.flatMap((record) => record.issues)],
     });
   }
@@ -951,16 +1149,6 @@ function buildMap({
           : "Its properties cannot be read.",
       });
   return { domains, issues, totals: summarize(domains) };
-}
-
-/** Full designs are practised as a whole, so they have no points to show. */
-function designNote(id, records) {
-  const designs = records.filter((record) => record.domain === id);
-  return id === "system-design" && designs.length
-    ? [
-        `${count(designs.length, "full design")} left out: no result per point is recorded`,
-      ]
-    : [];
 }
 
 /** Both the domain's own module and the module that writes its records must be on. */
@@ -997,9 +1185,10 @@ async function readFile(app, file) {
 async function load(app, getModule) {
   const switches = getModule(MODULE)?.domains ?? {};
   const isEnabled = (id) => getModule(id)?.enabled === true;
-  const wanted = Object.values(switches)
-    .filter((setting) => isDomainOn(setting, isEnabled))
-    .flatMap((setting) => ADAPTERS[setting.source]?.notes ?? []);
+  const on = Object.values(switches).filter((setting) =>
+    isDomainOn(setting, isEnabled),
+  );
+  const wanted = on.flatMap(({ source }) => ADAPTERS[source]?.notes ?? []);
   const files = app.vault.getMarkdownFiles();
   const read = (places) =>
     Promise.all(
@@ -1008,7 +1197,7 @@ async function load(app, getModule) {
         .map((file) => readFile(app, file)),
     );
   const [items, notes] = await Promise.all([
-    read(wanted.length ? [ITEMS] : []),
+    read(on.length ? [ITEMS] : []),
     read(wanted),
   ]);
   const review = getModule("practice-review");

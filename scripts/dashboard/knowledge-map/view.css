@@ -14,6 +14,9 @@
 .km-hints {
   --km-color: var(--outcome-hints);
 }
+.km-open {
+  --km-color: var(--text-muted);
+}
 .km-right {
   --km-color: var(--outcome-right);
 }

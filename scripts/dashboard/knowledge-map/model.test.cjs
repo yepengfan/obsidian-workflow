@@ -5,6 +5,8 @@ const {
   NOTE,
   REVIEW,
   RIGHT_REDO,
+  STOPPED_MUSEUM,
+  STOPPED_TRAM,
   SWITCHES,
   WRONG_REDO,
   archive,
@@ -13,13 +15,20 @@ const {
   input,
   item,
   items,
+  lamps,
+  lines,
   mistakeNote,
   modules,
+  museum,
   notedShop,
   notes,
   pattern,
+  recorded,
   redo,
   round,
+  tram,
+  unfinished,
+  workers,
 } = require("./fixtures.cjs");
 
 const domainOf = (map, id) => map.domains.find((domain) => domain.id === id);
@@ -91,10 +100,7 @@ test("System Design records become blocks, points and results", () => {
     tea.points[0].results[0].record,
     "Learning/Practice/Review/Items/sdb-tea-shop.md#2026-03-01 · Round 1",
   );
-  assert.deepEqual(domain.notes, [
-    "1 block not studied yet",
-    "1 full design left out: no result per point is recorded",
-  ]);
+  assert.deepEqual(domain.notes, ["1 block not studied yet"]);
   assert.deepEqual(domain.issues, []);
 });
 
@@ -382,13 +388,14 @@ test("a domain needs its switch, its module and its source module", () => {
     assert.deepEqual(map.issues, [], "a switched-off domain is no problem");
     return map.domains.map(({ id }) => id);
   };
-  assert.deepEqual(ids(), ["system-design", "algorithm"]);
+  assert.deepEqual(ids(), ["system-design", "full-designs", "algorithm"]);
   const off = {
     ...SWITCHES,
     algorithm: { ...SWITCHES.algorithm, enabled: false },
   };
-  assert.deepEqual(ids({ switches: off }), ["system-design"]);
+  assert.deepEqual(ids({ switches: off }), ["system-design", "full-designs"]);
   assert.deepEqual(ids({ isEnabled: (id) => id !== "sd-blocks" }), [
+    "full-designs",
     "algorithm",
   ]);
   assert.deepEqual(ids({ isEnabled: (id) => id !== "system-design" }), [
@@ -412,7 +419,7 @@ test("a switch without an adapter is reported", () => {
       },
     }),
   );
-  assert.equal(map.domains.length, 2);
+  assert.equal(map.domains.length, 3);
   assert.deepEqual(
     map.issues.map(({ name, reason }) => [name, reason]),
     [["piano", "This kind of practice has no adapter."]],
@@ -568,7 +575,7 @@ test("loading reads only what is switched on and reads changed files again", asy
   const first = await load(app, getModule);
   assert.deepEqual(
     first.domains.map(({ id }) => id),
-    ["system-design"],
+    ["system-design", "full-designs"],
   );
   assert.ok(!app.reads.some((path) => /Patterns|Journal/.test(path)));
   const count = app.reads.length;
@@ -605,8 +612,9 @@ test("a mistake note is shown as written, and older rounds as before", () => {
   assert.deepEqual(domain.issues, []);
   const hours = named(domain, "Opening hours").missed[0].mistake;
   assert.equal(hours.did, NOTE.You);
-  assert.equal(hours.note.right, NOTE.Right);
-  assert.equal(hours.note.gap, NOTE.Gap);
+  assert.equal(hours.notes.length, 1);
+  assert.equal(hours.notes[0].right, NOTE.Right);
+  assert.equal(hours.notes[0].gap, NOTE.Gap);
   assert.deepEqual(hours.key, { text: NOTE.Remember, from: "note" });
   assert.equal(
     hours.scene,
@@ -614,9 +622,9 @@ test("a mistake note is shown as written, and older rounds as before", () => {
   );
   const order = named(domain, "Queue order").missed[0].mistake;
   assert.equal(order.did, "1 of 2 fixed checks met", "no note was written");
-  assert.equal(order.note.gap, undefined);
+  assert.equal(order.notes[0].gap, undefined);
   const cup = named(domain, "Cup size");
-  assert.equal(cup.missed[0].mistake.note, undefined);
+  assert.equal(cup.missed[0].mistake.notes, undefined);
   assert.equal(cup.missed[0].mistake.key.from, "reflection");
   assert.equal(cup.state, null);
 });
@@ -716,7 +724,7 @@ test("learner text that looks like a note or a redo stays text", () => {
   assert.deepEqual(domain.issues, []);
   const [{ missed, history }] = domain.mistakes;
   assert.equal(history.length, 1);
-  assert.equal(missed[0].mistake.note, undefined);
+  assert.equal(missed[0].mistake.notes, undefined);
   assert.match(missed[0].mistake.key.text, /You: nothing/);
 });
 
@@ -812,4 +820,388 @@ test("notes and redos that cannot be read are reported", () => {
   assert.deepEqual(reasons(noted([empty])), [
     "2026-03-05 · Redo opening-hours has no Redo result section.",
   ]);
+});
+
+/** The mistakes of one domain as [name, outcome, what happens next]. */
+const overview = (map, id) =>
+  domainOf(map, id).mistakes.map(({ subject, outcome, ...entry }) => [
+    subject.name,
+    outcome,
+    ["due", "again", "archived"].filter((state) => entry[state]).join(),
+  ]);
+const times = (group) =>
+  timelineOf(group).map(({ round, unfinished, right, events }) => [
+    round ?? (unfinished && "not finished"),
+    right,
+    ...events.map(({ mistake, times }) => `${mistake.subject.name} ${times}`),
+  ]);
+
+test("a solved problem only records its hint and its notes", () => {
+  const map = buildMap(recorded());
+  const algorithm = domainOf(map, "algorithm");
+  assert.deepEqual(algorithm.issues, []);
+  assert.deepEqual(overview(map, "algorithm"), [
+    ["Longest Tram Ride", "open", "due"],
+    ["Street Lamps", "partial", ""],
+    ["Earliest Free Worker", "hints", ""],
+  ]);
+  const [hint] = mistake(map, "algorithm", "Earliest Free Worker").missed;
+  assert.deepEqual(
+    hint.mistake.notes.map(({ remember }) => remember),
+    ["Update who is free before you choose.", "Use a heap for the smallest."],
+  );
+  assert.deepEqual(hint.mistake.key, {
+    text: "Update who is free before you choose.",
+    from: "note",
+  });
+  assert.equal(hint.mistake.scene, "Give each job to a free worker.");
+  const [alone] = mistake(map, "algorithm", "Street Lamps").missed;
+  assert.equal(alone.alone, true, "it counts as solved alone");
+  assert.equal(hint.alone, undefined);
+  assert.deepEqual(algorithm.outcomes, ["open", "wrong", "partial", "hints"]);
+});
+
+test("a hint or a note without the other, and old rounds, read as they are", () => {
+  const entries = [
+    round("2026-04-01", 1, "assisted"),
+    round("2026-04-02", 2, "Passed", {
+      criteria: "- Recorded `no_substantive_help`: One hint",
+      feedback: "Next time, draw the ranges first.",
+    }),
+    round("2026-04-03", 3, "Passed", {
+      criteria: "- Met `no_substantive_help`: No help",
+    }),
+    round("2026-04-04", 4, "Failed", {
+      criteria: "- Not met `no_substantive_help`: One hint",
+    }),
+  ];
+  const read = (count) =>
+    domainOf(
+      buildMap(
+        recorded([
+          item("lc-9011", "algorithm", "LC 9011 - A", entries.slice(0, count)),
+        ]),
+      ),
+      "algorithm",
+    ).mistakes[0];
+  assert.deepEqual(
+    read(4).history.map(({ outcome }) => outcome),
+    ["hints", "hints", "right", "wrong"],
+  );
+  assert.deepEqual(
+    [1, 2, 3, 4].map((count) => read(count).again),
+    [true, false, false, true],
+    "only the old result words ask a problem again",
+  );
+  assert.equal(read(2).missed[0].mistake.key.text, "Draw the ranges first.");
+});
+
+test("an unfinished problem is still due until its next entry", () => {
+  const tramOf = (later, extra) =>
+    overview(buildMap(recorded([tram(later, extra)])), "algorithm")[0].at(-1);
+  assert.equal(tramOf(), "due");
+  assert.equal(tramOf([unfinished("2026-04-15")]), "due");
+  assert.equal(tramOf([round("2026-04-15", 2, "Passed")]), "");
+  assert.equal(tramOf([round("2026-04-15", 2, "Failed")]), "again");
+  assert.equal(tramOf([], { status: "archived" }), "archived");
+  const unclear = buildMap(
+    recorded([tram([round("2026-04-15", 2, "completed")])]),
+  );
+  assert.deepEqual(overview(unclear, "algorithm"), [
+    ["Longest Tram Ride", "open", ""],
+  ]);
+});
+
+test("two unfinished attempts and a round on one day keep their order", () => {
+  const map = buildMap(
+    recorded([
+      tram([
+        unfinished("2026-04-14", { feedback: "Next time, start smaller." }),
+        round("2026-04-14", 2, "Passed"),
+      ]),
+    ]),
+  );
+  const entry = mistake(map, "algorithm", "Longest Tram Ride");
+  assert.deepEqual(
+    entry.history.map(({ order, outcome }) => [order, outcome]),
+    [
+      [0, "right"],
+      [1, "open"],
+      [2, "open"],
+      [3, "right"],
+    ],
+  );
+  const [, ...attempts] = times(domainOf(map, "algorithm").groups[0])[0];
+  assert.deepEqual(attempts, [
+    0,
+    "Longest Tram Ride 1",
+    "Longest Tram Ride 2",
+    "Longest Tram Ride 0",
+  ]);
+});
+
+test("a new problem can have only an unfinished attempt", () => {
+  const records = [
+    item("lc-9012", "algorithm", "LC 9012 - Longest Tram Ride", [STOPPED_TRAM]),
+    item("picnic", "system-design", "Picnic", [STOPPED_MUSEUM]),
+  ];
+  const map = buildMap(recorded(records));
+  assert.deepEqual(overview(map, "algorithm"), [
+    ["Longest Tram Ride", "open", "due"],
+  ]);
+  const [picnic] = domainOf(map, "full-designs").groups;
+  assert.deepEqual(picnic.info, ["0 rounds", "3 points asked"]);
+  assert.deepEqual(times(picnic), [
+    ["not finished", 1, "Offline copies 1", "Data flow 1"],
+  ]);
+  assert.deepEqual(
+    map.domains.flatMap((domain) => domain.issues),
+    [],
+  );
+});
+
+test("a full design has its deep dives, core blocks and noted steps as points", () => {
+  const map = buildMap(recorded());
+  const { label, groups, issues, notes, outcomes } = domainOf(
+    map,
+    "full-designs",
+  );
+  assert.equal(label, "Full designs");
+  assert.deepEqual([issues, notes], [[], []]);
+  assert.deepEqual(outcomes, ["open", "wrong", "partial"]);
+  const [museumGuide] = groups;
+  assert.deepEqual(museumGuide.info, ["2 rounds", "4 points asked"]);
+  assert.deepEqual(
+    museumGuide.points.map(({ name, results }) => [
+      name,
+      results.map(({ round, word, outcome }) => [round, word, outcome]),
+    ]),
+    [
+      [
+        "Many visitors",
+        [
+          [1, "mastered", "right"],
+          [2, "mastered", "right"],
+        ],
+      ],
+      ["Correct a recording", [[2, "partial", "partial"]]],
+      ["Offline copies", [[2, "weak", "wrong"]]],
+      ["API", [[2, "partial", "partial"]]],
+    ],
+  );
+  assert.deepEqual(overview(map, "full-designs"), [
+    ["Offline copies", "wrong", ""],
+    ["Correct a recording", "partial", ""],
+    ["API", "partial", ""],
+  ]);
+  const [copies] = mistake(map, "full-designs", "Offline copies").missed;
+  assert.equal(
+    copies.mistake.scene,
+    "Design an audio guide for a museum without a signal.",
+  );
+  assert.equal(copies.mistake.key.text, "Load it while there is a signal.");
+});
+
+test("an unfinished design leaves what is not right still due", () => {
+  const map = (later, extra) =>
+    buildMap(recorded([museum([STOPPED_MUSEUM, ...(later ?? [])], extra)]));
+  const stopped = map();
+  assert.deepEqual(overview(stopped, "full-designs"), [
+    ["Offline copies", "open", "due"],
+    ["Data flow", "open", "due"],
+    ["Correct a recording", "partial", ""],
+    ["API", "partial", ""],
+  ]);
+  const [guide] = domainOf(stopped, "full-designs").groups;
+  assert.deepEqual(guide.info, ["2 rounds", "5 points asked"]);
+  assert.deepEqual(times(guide).at(-1), [
+    "not finished",
+    0,
+    "Offline copies 2",
+    "Data flow 1",
+    "Correct a recording 0",
+  ]);
+  const next = (later, extra) =>
+    overview(map(later, extra), "full-designs").map((entry) => entry.at(-1));
+  assert.deepEqual(next([], { status: "archived" }), [
+    "archived",
+    "archived",
+    "",
+    "",
+  ]);
+  const wrong = { cores: "- weak `offline-copies`: Forgot them" };
+  assert.deepEqual(next([round("2026-04-21", 3, "Passed", wrong)]), [
+    "",
+    "",
+    "",
+    "",
+  ]);
+});
+
+test("a point in both sections of a design counts once, with the worse result", () => {
+  const map = buildMap(
+    recorded([
+      item("museum", "system-design", "Museum", [
+        round("2026-04-01", 1, "Passed", {
+          dives: "- mastered `offline-copies`: Good",
+          cores: "- partial `offline-copies`: Too late",
+        }),
+      ]),
+    ]),
+  );
+  const [{ points }] = domainOf(map, "full-designs").groups;
+  assert.deepEqual(
+    points.map(({ results }) => results.map(({ outcome }) => outcome)),
+    [["partial"]],
+  );
+});
+
+test("designs without a result per point are counted, not shown", () => {
+  const old = (id) =>
+    item(id, "system-design", id, [round("2026-03-03", 1, "Passed")]);
+  const read = (...records) => {
+    const map = buildMap(recorded(records));
+    const { groups, notes, empty } = domainOf(map, "full-designs");
+    return [groups.length, groups.length ? notes : [empty, ...notes]];
+  };
+  assert.deepEqual(read(), [0, ["No results per point yet."]]);
+  assert.deepEqual(read(old("picnic")), [
+    0,
+    ["No results per point yet. 1 earlier design was saved without them."],
+  ]);
+  assert.deepEqual(read(old("picnic"), old("market")), [
+    0,
+    ["No results per point yet. 2 earlier designs were saved without them."],
+  ]);
+  // A new design that was stopped before its first point is not an earlier one.
+  const early = item("fair", "system-design", "Fair", [
+    unfinished("2026-04-20", {
+      criteria: "- Not met `all_steps_done`: Stopped at the API",
+    }),
+  ]);
+  assert.deepEqual(read(early), [0, ["No results per point yet."]]);
+  assert.deepEqual(read(early, museum()), [1, []]);
+  assert.deepEqual(read(old("picnic"), museum()), [
+    1,
+    ["1 full design left out: no result per point is recorded"],
+  ]);
+});
+
+test("Home counts an unfinished item by its other mistakes only", () => {
+  assert.deepEqual(buildMap(recorded()).totals, {
+    wrong: 1,
+    partial: 3,
+    hints: 1,
+    again: 0,
+  });
+  const failed = tram([round("2026-04-15", 2, "Failed")]);
+  assert.deepEqual(buildMap(recorded([tram()])).totals, {
+    wrong: 0,
+    partial: 0,
+    hints: 0,
+    again: 0,
+  });
+  assert.deepEqual(buildMap(recorded([failed])).totals, {
+    wrong: 1,
+    partial: 0,
+    hints: 0,
+    again: 1,
+  });
+});
+
+test("learner text that looks like an unfinished attempt or a note stays text", () => {
+  const copied = [
+    "### 2026-04-01 · Not finished",
+    "",
+    "**Not finished** · stage and next review unchanged",
+    "",
+    "#### Core blocks",
+    "- weak `cup-size`: nothing",
+    "#### Mistakes",
+    "##### `cup-size`",
+    "- You: nothing",
+  ].join("\n");
+  const old = item("lc-9012", "algorithm", "LC 9012 - Longest Tram Ride", [
+    round("2026-03-31", 1, "Passed", { feedback: copied }),
+  ]);
+  const map = buildMap(recorded([old]));
+  assert.deepEqual(overview(map, "algorithm"), []);
+  // Only as many are read as the properties name, from the newest.
+  const mixed = tram([unfinished("2026-04-16")]);
+  mixed.text = mixed.text.replace("**Passed**", `**Passed**\n\n${copied}\n`);
+  const entry = mistake(
+    buildMap(recorded([mixed])),
+    "algorithm",
+    "Longest Tram Ride",
+  );
+  assert.deepEqual(
+    entry.missed.map(({ date }) => date),
+    ["2026-04-16", "2026-04-14"],
+  );
+});
+
+test("unfinished attempts and recorded notes that cannot be read are reported", () => {
+  const lost = tram();
+  lost.frontmatter.unfinished_ids.push("2");
+  assert.deepEqual(reasons(domainOf(buildMap(recorded([lost])), "algorithm")), [
+    "Its properties name 2 unfinished attempts, but 1 could be read.",
+  ]);
+  const { Gap, ...short } = lines("Keep it.");
+  for (const note of [
+    mistakeNote("last-gap", "", "", short),
+    mistakeNote("last-gap", "wrong", "redo 2026-04-20", lines("Keep it.")),
+  ])
+    assert.match(
+      reasons(
+        domainOf(
+          buildMap(
+            recorded([
+              lamps([round("2026-04-14", 2, "Passed", { mistakes: note })]),
+            ]),
+          ),
+          "algorithm",
+        ),
+      ).join(),
+      /2026-04-14 · Round 2 has a mistake note/,
+    );
+});
+
+test("the headings of a design are read as the server writes them, in any case", () => {
+  const written = museum();
+  assert.match(written.text, /^#### Deep Dives$/m);
+  assert.match(written.text, /^#### Core blocks$/m);
+  const names = (text) =>
+    domainOf(
+      buildMap(recorded([{ ...written, text }])),
+      "full-designs",
+    ).groups[0].points.map(({ name }) => name);
+  const expected = [
+    "Many visitors",
+    "Correct a recording",
+    "Offline copies",
+    "API",
+  ];
+  assert.deepEqual(names(written.text), expected);
+  assert.deepEqual(
+    names(
+      written.text
+        .replaceAll("#### Deep Dives", "#### Deep dives")
+        .replaceAll("#### Core blocks", "#### Core Blocks"),
+    ),
+    expected,
+  );
+});
+
+test("a design stopped before any point was missed has no point still due", () => {
+  const early = unfinished("2026-04-20", {
+    criteria: "- Not met `all_steps_done`: Stopped at the API",
+  });
+  const domain = domainOf(
+    buildMap(recorded([museum([early])])),
+    "full-designs",
+  );
+  const [guide] = domain.groups;
+  assert.deepEqual(domain.issues, []);
+  assert.ok(!guide.mistakes.some(({ due }) => due));
+  assert.deepEqual(times(guide).at(-1), ["not finished", 0]);
 });
