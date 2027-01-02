@@ -175,7 +175,7 @@ function fixture(
     enabled,
     schedule: {
       intervals,
-      on_fail: { step_back: 1, retry_days: 1 },
+      on_fail: { step_back: 0, retry_days: 3 },
       archive_after_final: archiveAfterFinal,
     },
     consumers: {

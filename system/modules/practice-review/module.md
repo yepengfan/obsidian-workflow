@@ -42,8 +42,8 @@ consumers:
 schedule:
   intervals: [1, 3, 7, 14, 30]
   on_fail:
-    step_back: 1
-    retry_days: 1
+    step_back: 0
+    retry_days: 3
   archive_after_final: true
 shared_criteria:
   - id: no_substantive_help
@@ -80,7 +80,7 @@ Register a problem directly with `/practice-review-add algorithm 1071`. View the
 
 This file owns `consumers`, the global `schedule` and `shared_criteria`.
 
-- `schedule` is the one rule every module follows. An item starts at stage 0, meaning it has never passed. A pass moves it up one stage and waits that stage's interval (1, 3, 7, 14, then 30 days). A pass at the top stage archives it. A failed attempt drops `on_fail.step_back` stages, never below 0, and is retried after `on_fail.retry_days`. Intervals count from the day the attempt ended, and early attempts count. Modules cannot change the rule.
+- `schedule` holds the settings every module follows: `intervals` are the waits in days of stages 1 to 5, `on_fail.step_back` is how many stages a fail costs, `on_fail.retry_days` is the longest wait before a retry, and `archive_after_final` archives an item that finishes the last stage. **Schedule** in the review rules says how they apply.
 - Each module declares `pass_criteria` in its own `module.md`: shared criteria by id, plus its own with an `id` and a `rule`. `shared_criteria` defines the criteria every module means the same way.
 - `placement_interval` lets a module place a familiar item directly. The item's first attempt, recorded as a placement, moves it on a pass to the stage that waits that interval instead of stage 1; it must be one of `schedule.intervals`. A failed placement is an ordinary fail. Only modules that declare it can record placements.
 - Judge every ended attempt, including first attempts, unless the module specifies an ungraded checkpoint. When only System Design core coverage is missing, offer a WIP checkpoint without registering a grade or changing the schedule. An SD Blocks round with a selected point not assessed is not graded either. The agent judges each criterion with its evidence, except one that **Judging an attempt** in the review rules leaves to the server; the MCP server checks that every declared criterion was judged and computes the result: an attempt passes only when every criterion is met.
