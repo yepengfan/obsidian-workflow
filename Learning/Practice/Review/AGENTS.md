@@ -49,13 +49,16 @@ Direct `/practice-review-today [id]` retains its queue listing or selected-item 
 
 ## Schedule
 
-`schedule` in `system/modules/practice-review/module.md` is the one rule every module follows; modules cannot change it. Intervals count from the actual day each attempt ends. They are a practical spaced review policy inspired by Ebbinghaus's forgetting curve.
+This is the one rule every module follows; modules cannot change it. Its settings are under `schedule` in `system/modules/practice-review/module.md`. Intervals count from the actual day each attempt ends. They are a practical spaced review policy inspired by Ebbinghaus's forgetting curve.
 
 | Result | Next review |
 | --- | --- |
 | Pass | Move up one stage and wait that stage's interval: 1, 3, 7, 14, then 30 days |
-| Pass at the top stage | With `archive_after_final: true`, set `status: archived`, `archived_on` to the completion date and `next_review` to null |
-| Fail | Step back `on_fail.step_back` stage (never below 0) and retry after `on_fail.retry_days` |
+| Pass at the last stage | With `archive_after_final: true`, set `status: archived`, `archived_on` to the completion date and `next_review` to null |
+| Pass at the last stage, directly after a failed round | Stay at the last stage and wait its interval once more; the next pass archives |
+| Fail | Keep the stage (`on_fail.step_back: 0`) and retry after `on_fail.retry_days: 3`, but never later than the stage's interval; stage 0 uses the first interval |
+
+So a retry is the next day at stages 0 and 1, and after 3 days from stage 2 on.
 
 Early attempts count like on-time ones. A pause is not recorded and leaves the schedule unchanged; resume the same session and attempt ID. Repeating an `attempt_id` does not record it again.
 
@@ -81,7 +84,7 @@ Use one of two flows, never both at once:
 
 Parts, in this order:
 
-1. **Heading**: result, title and next review date (or that a pass archives the item), worked out from **Schedule** and the item's stage. It is the expected result; the server decides.
+1. **Heading**: result, title and next review date (or that a pass archives the item), worked out from **Schedule** and the item's `stage` and `last_result`. It is the expected result; the server decides.
 2. **Results table**: one row per item, `✅ Mastered`, `⚠️ Partial` or `❌ Weak`. Say what the learner showed only for partial or weak. The domain skill names the rows. In a round with checks the server gives the results and lists every check of every examined point with yes or no and its evidence, so add no note to a point with checks.
 3. **Criteria** on one line, such as `No help ✅ · Time ✅ 18/20 min`. Give a reason only for an unmet one. In a round with checks the server writes the one for the points, and one partial point can pass.
 4. **⚠️ Fix next time**: one short line per gap, saying what to do differently, without repeating the table. Leave it out when there are no gaps.
@@ -160,7 +163,7 @@ A primer always fails `no_substantive_help` by design, so never present it as a 
 
 ### When to show the best solution
 
-After a `❌ FAIL`, show it when the learner finished their own answer. Otherwise hold it back, because the same problem returns the next day.
+After a `❌ FAIL`, show it when the learner finished their own answer. Otherwise hold it back, because the same problem returns within days.
 
 | Domain | Show | Hold back |
 | --- | --- | --- |
@@ -262,7 +265,7 @@ Observations are deduplicated by `observation_id`; conflicting copies fail inste
 
 ### Asking order
 
-The server returns an SD Blocks item's points and a problem's `deep_dives` in the order a round should ask them. In SD Blocks, when the latest round passed with one point `partial`, that point comes before all others. Then:
+The server returns an SD Blocks item's points and a problem's `deep_dives` in the order a round should ask them. In SD Blocks, the points the latest recorded round left `weak` come before all others, then those it left `partial`. For the rest:
 
 1. Never asked, in the order of the source note.
 2. Last answered `weak`, then last answered `partial`; within each, least recently asked first.

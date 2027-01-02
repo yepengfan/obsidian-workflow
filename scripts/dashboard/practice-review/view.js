@@ -357,7 +357,7 @@ function renderDashboard(
   stagePanel.createEl("h2", { text: "Scheduling stages" });
   stagePanel.createEl("p", {
     cls: "pr-caption",
-    text: "Active, practiced items by stage. A pass moves up one stage; a fail steps back one.",
+    text: "Active, practiced items by stage. A pass moves up one stage; a fail keeps the stage.",
   });
   const stageMax = Math.max(1, ...snapshot.stages.map((p) => p.count));
   for (const stage of snapshot.stages) {
@@ -371,7 +371,7 @@ function renderDashboard(
         title:
           stage.days === null
             ? "Not passed yet"
-            : `Waits ${stage.days} day${stage.days === 1 ? "" : "s"}`,
+            : `Waits ${stage.days} day${stage.days === 1 ? "" : "s"} after a pass`,
       },
     });
     const rail = row.createEl("div", { cls: "pr-stage-rail" });
