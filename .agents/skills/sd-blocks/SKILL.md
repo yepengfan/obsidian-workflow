@@ -94,10 +94,19 @@ For example, "Split all keys" against "Split hot keys only":
 
 ### Question visual
 
-- Below the heading line, put the question itself at the very top in large text, with its choices A, B, C directly below it. Keep both apart from the definitions and labels of the drawing. The definitions come next, and then the drawing the question is about, all in the same visual.
+Put everything in one visual, in this order:
+
+1. The heading line.
+2. The situation, in one or two plain sentences that ask nothing and hint at nothing.
+3. The definitions.
+4. The drawing. Label the original state and keep it visible beside the current state, such as the account balances before the transaction.
+5. For a process over time, every actor and every command they send from the first step, in time order, with the current one highlighted and later ones marked as not run yet.
+6. The code, when the point has any.
+7. A divider, then the question in large text with its choices A, B, C directly below it, as the last thing in the visual.
+
+The question and its choices stay together and apart from everything above. Nothing above the divider contains the question, a choice or the answer.
+
 - When the client lets a visual send a message to the chat, have it send the learner's answer; otherwise ask the learner to reply in the chat.
-- Label the original state and keep it visible beside the current state, such as the account balances before the transaction.
-- For a process over time, list every actor and every command they send from the first step, in time order, with the current one highlighted and later ones marked as not run yet.
 - Hide only the answer, shown as `?`.
 - Name the exact command or moment the question asks about, not "what happens next".
 - When the learner says a visual is unclear or incomplete, redraw the whole step with its question.
@@ -109,6 +118,7 @@ Check every primer visual:
 - Could someone who has never seen this topic say what every shape and term means? If not, fix it first.
 - When the visual compares designs, can the learner see why one design is better, and what it costs, without guessing?
 - Is every name defined in the visual, with its role in each design, before anything moves and, in a visual with a question, above the drawing? If not, fix it first.
+- Is every box wider than its text, with space on all sides? Text never touches or crosses a border. If not, fix it first.
 
 In a visual with a question, these checks do not cover the answer hidden behind `?`.
 
