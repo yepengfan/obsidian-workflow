@@ -108,10 +108,12 @@ const notedShop = (later = [], extra = {}) =>
               {
                 id: "opening-hours",
                 state: "wrong",
-                due: later.includes(WRONG_REDO) ? "2026-03-08" : "2026-03-05",
+                ...(later.includes(WRONG_REDO)
+                  ? { date: "2026-03-05", due: "2026-03-08" }
+                  : { date: "2026-03-02", due: "2026-03-05" }),
               },
             ]),
-        { id: "queue-order", state: "partly right" },
+        { id: "queue-order", state: "partly right", date: "2026-03-02" },
       ],
       ...extra,
     },

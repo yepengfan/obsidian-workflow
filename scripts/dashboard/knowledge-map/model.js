@@ -11,7 +11,7 @@
 // subject, so a problem that belongs to several points is counted once.
 
 // The caller loads practice-review/redo.js first and passes input.redo.
-const { dateKey, redoDates, redoEntry, redoSetting } =
+const { dateKey, openRedos, redoEntry, redoSetting } =
   typeof dv === "undefined"
     ? require("../practice-review/redo.js")
     : input.redo;
@@ -328,8 +328,8 @@ const byTime = (a, b) =>
 
 /** One review item with its history and everything about it that cannot be trusted. */
 function readRecord({ path, name, frontmatter, text }) {
-  const redos = [frontmatter?.redo_ids ?? []].flat().length;
-  const entries = parseEntries(text, redos);
+  const named = [frontmatter?.redo_ids ?? []].flat().length;
+  const entries = parseEntries(text, named);
   const rounds = entries.filter((entry) => !entry.redo);
   const issues = [];
   const report = (reason) => issues.push({ path, name, reason });
@@ -342,13 +342,13 @@ function readRecord({ path, name, frontmatter, text }) {
     report(
       `Its properties say ${expected} ${expected === 1 ? "round" : "rounds"}, but ${rounds.length} could be read.`,
     );
-  if (entries.length - rounds.length !== redos)
+  if (entries.length - rounds.length !== named)
     report(
-      `Its properties name ${count(redos, "redo")}, but ${entries.length - rounds.length} could be read.`,
+      `Its properties name ${count(named, "redo")}, but ${entries.length - rounds.length} could be read.`,
     );
   const openPoints = frontmatter.open_points ?? [];
-  const dates = redoDates(openPoints);
-  if (!dates) report("Its open points cannot be read.");
+  const redos = openRedos(openPoints);
+  if (!redos) report("Its open points cannot be read.");
   if (rounds.some((round, index) => round.round !== index + 1))
     report("Its rounds are not numbered in order.");
   return {
@@ -362,9 +362,9 @@ function readRecord({ path, name, frontmatter, text }) {
     nextReview: dateKey(frontmatter.next_review),
     // The missed points that the server will ask again, by point.
     open: new Map(
-      dates && Array.from(openPoints, (point) => [point?.id, point]),
+      redos && Array.from(openPoints, (point) => [point?.id, point]),
     ),
-    redoDates: dates ?? [],
+    openRedos: redos ?? [],
     entries,
     rounds,
     issues,
@@ -450,7 +450,7 @@ function readPoints(record, round) {
 function addStates(record, points, { redoing, today }) {
   if (!redoing || !record.active) return;
   const merged = redoEntry({
-    dates: record.redoDates,
+    redos: record.openRedos,
     nextReview: record.nextReview,
     today,
     minutes: redoing.minutes,

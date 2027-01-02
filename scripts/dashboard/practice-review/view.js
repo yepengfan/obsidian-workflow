@@ -1,5 +1,5 @@
 // redo.js also holds the date helpers; the page loads it before it renders.
-let { dateKey, redoDates, redoEntry, redoSetting, shiftDay } =
+let { dateKey, openRedos, redoEntry, redoSetting, shiftDay } =
   typeof dv === "undefined" ? require("./redo.js") : {};
 const DOMAIN_LABELS = {
   algorithm: "Algorithm",
@@ -77,8 +77,8 @@ function buildSnapshot(pages, today, intervals, review = null) {
       : null;
     const unmet = Array.from(page.unmet_criteria ?? []).map(String);
     const setting = status === "active" ? redoSetting(review, domain) : null;
-    const redoDays = setting ? redoDates(page.open_points) : [];
-    if (!redoDays) issues.push("Invalid redo date");
+    const openPoints = setting ? openRedos(page.open_points) : [];
+    if (!openPoints) issues.push("Invalid redo date");
     const bucket =
       status === "archived"
         ? "archived"
@@ -94,7 +94,7 @@ function buildSnapshot(pages, today, intervals, review = null) {
     const redo =
       setting && !issues.length
         ? redoEntry({
-            dates: redoDays,
+            redos: openPoints,
             nextReview,
             today,
             minutes: setting.minutes,
@@ -123,8 +123,7 @@ function buildSnapshot(pages, today, intervals, review = null) {
         ...item,
         redo,
         nextReview: redo.due,
-        // A redo comes a fixed number of days after the wrong answer.
-        lastReview: setting.afterDays && shiftDay(redo.due, -setting.afterDays),
+        lastReview: redo.answered,
         bucket:
           redo.due < today
             ? "overdue"
@@ -718,7 +717,7 @@ else
   return (async () => {
     const shared = {};
     await dv.view("scripts/dashboard/practice-review/redo", shared);
-    ({ dateKey, redoDates, redoEntry, redoSetting, shiftDay } = shared.redo);
+    ({ dateKey, openRedos, redoEntry, redoSetting, shiftDay } = shared.redo);
     renderDashboard(dv, input.app, { container: input.container });
   })().catch((error) =>
     dv.paragraph(`Practice Review could not load: ${error.message}`),

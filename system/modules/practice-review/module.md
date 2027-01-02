@@ -63,7 +63,7 @@ Manage algorithm, system design and SD Blocks practice through one spaced review
 - `consumers` registers each module that uses spaced review: whether it is enabled, its module, its authoritative workflow, its review time limit and an optional `placement_interval`. `Content/` defines each domain's review unit and post-attempt focus.
 - `Items/` stores problem prompts, review state, and attempt history through vault sync. `00_index.md` opens the read-only dashboard with totals, a seven-day schedule, scheduling-stage distribution, and a searchable queue.
 - The Practice Review card on `Home.md` shows high-level counts and links to the full review dashboard.
-- `scripts/dashboard/practice-review/redo.js` reads the redos of single wrong points for the review page, Home and the Knowledge Map: an item's `open_points` and the optional `redo` setting (`after_days`, `minutes` per point and `domains`). Without that setting nothing about redos is shown.
+- `scripts/dashboard/practice-review/redo.js` reads the redos of single wrong points for the review page, Home and the Knowledge Map: an item's `open_points` (`id`, `state`, the `date` of the missed answer, and `due` for a redo) and the optional `redo` setting (`after_days`, `minutes` per point and `domains`). The review page shows the latest `date` of a redo's points as its last result. Without that setting nothing about redos is shown.
 
 ## Setup
 

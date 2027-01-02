@@ -25,7 +25,6 @@ function shiftDay(day, offset) {
 }
 
 const MINUTES = 5;
-const positive = (value) => Number.isInteger(value) && value > 0;
 
 /**
  * The redo setting for one kind of practice, or null when it has no redos.
@@ -34,20 +33,24 @@ const positive = (value) => Number.isInteger(value) && value > 0;
 function redoSetting(review, domain) {
   const redo = review?.enabled === true ? review.redo : null;
   if (!Array.from(redo?.domains ?? []).includes(domain)) return null;
+  const { minutes } = redo;
   return {
-    minutes: positive(redo.minutes) ? redo.minutes : MINUTES,
-    afterDays: positive(redo.after_days) ? redo.after_days : null,
+    minutes: Number.isInteger(minutes) && minutes > 0 ? minutes : MINUTES,
   };
 }
 
-/** The redo dates in an item's `open_points`, or null when they cannot be read. */
-function redoDates(openPoints) {
+/**
+ * The redos in an item's `open_points`, or null when they cannot be read:
+ * `due` is the redo date and `date` the day of the wrong answer. Without a
+ * readable `date` it is null, since nothing else tells that day.
+ */
+function openRedos(openPoints) {
   if (openPoints == null) return [];
   if (typeof openPoints[Symbol.iterator] !== "function") return null;
-  const dates = Array.from(openPoints)
+  const redos = Array.from(openPoints)
     .filter((point) => point?.state === "wrong" && point.due != null)
-    .map((point) => dateKey(point.due));
-  return dates.includes(null) ? null : dates;
+    .map((point) => ({ due: dateKey(point.due), date: dateKey(point.date) }));
+  return redos.some(({ due }) => due === null) ? null : redos;
 }
 
 /**
@@ -55,20 +58,26 @@ function redoDates(openPoints) {
  * `merged` into the normal round when that round is due now, or no later than
  * one day after the redo. Then every open point is asked first there.
  * Otherwise the entry counts the points that are due by its date, or by today.
+ * `answered` is the latest day on which one of the counted points was missed.
  */
-function redoEntry({ dates, nextReview, today, minutes }) {
-  if (!dates.length) return null;
-  const due = dates.reduce((first, day) => (day < first ? day : first));
+function redoEntry({ redos, nextReview, today, minutes }) {
+  if (!redos.length) return null;
+  const [due] = redos.map((redo) => redo.due).sort();
   const merged =
     nextReview != null &&
     (nextReview <= today || nextReview <= shiftDay(due, 1));
   const until = due > today ? due : today;
-  const points = merged
-    ? dates.length
-    : dates.filter((day) => day <= until).length;
-  return { due, merged, points, minutes: points * minutes };
+  const counted = merged ? redos : redos.filter((redo) => redo.due <= until);
+  const days = counted.flatMap(({ date }) => date ?? []).sort();
+  return {
+    due,
+    merged,
+    answered: days.at(-1) ?? null,
+    points: counted.length,
+    minutes: counted.length * minutes,
+  };
 }
 
-const redo = { dateKey, redoDates, redoEntry, redoSetting, shiftDay };
+const redo = { dateKey, openRedos, redoEntry, redoSetting, shiftDay };
 if (typeof dv === "undefined") module.exports = redo;
 else input.redo = redo;

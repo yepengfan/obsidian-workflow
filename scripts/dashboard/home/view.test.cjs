@@ -264,7 +264,9 @@ test("the review card counts redos only when one is due", async (t) => {
     domain: "sd-blocks",
     review_count: 1,
     next_review,
-    open_points: [{ id: "cup-size", state: "wrong", due }],
+    open_points: [
+      { id: "cup-size", state: "wrong", date: shiftDay(due, -3), due },
+    ],
   });
   const redo = { after_days: 3, minutes: 5, domains: ["sd-blocks"] };
   const numbers = async (reviews, { setting = redo, missing } = {}) => {

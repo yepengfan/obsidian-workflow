@@ -632,7 +632,7 @@ test("a redo and a round on the same day keep their order", () => {
     }),
   ];
   const domain = noted(later, {
-    open_points: [{ id: "opening-hours", state: "wrong" }],
+    open_points: [{ id: "opening-hours", state: "wrong", date: "2026-03-08" }],
   });
   const hours = named(domain, "Opening hours");
   assert.equal(hours.again, true);
@@ -718,7 +718,9 @@ test("the backslash before copied redo headings is not shown", () => {
 });
 
 test("a point the server no longer lists has no state", () => {
-  const open_points = [{ id: "queue-order", state: "partly right" }];
+  const open_points = [
+    { id: "queue-order", state: "partly right", date: "2026-03-02" },
+  ];
   const domain = noted([], { open_points });
   assert.equal(named(domain, "Opening hours").state, null);
   assert.deepEqual(named(domain, "Queue order").state, { redo: null });

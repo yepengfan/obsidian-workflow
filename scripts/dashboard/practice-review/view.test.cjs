@@ -432,7 +432,12 @@ test("the item list groups modules and shows each failed item's unmet criteria",
 
 const REDO = { after_days: 3, minutes: 5, domains: ["sd-blocks"] };
 const REVIEW = { enabled: true, redo: REDO };
-const wrong = (due, id = "cup-size") => ({ id, state: "wrong", due });
+const wrong = (due, date = "2026-11-12", id = "cup-size") => ({
+  id,
+  state: "wrong",
+  date,
+  due,
+});
 const block = (id, open_points, overrides = {}) =>
   item(id, {
     domain: "sd-blocks",
@@ -443,8 +448,14 @@ const block = (id, open_points, overrides = {}) =>
 test("a redo is a line of its own, next to the normal round of its block", () => {
   const snapshot = buildSnapshot(
     [
-      block("a", [wrong(TODAY), { id: "queue-order", state: "partly right" }]),
-      block("b", [wrong("2026-11-15"), wrong(TODAY, "opening-hours")]),
+      block("a", [
+        wrong(TODAY, "2026-11-13"),
+        { id: "queue-order", state: "partly right", date: "2026-11-16" },
+      ]),
+      block("b", [
+        wrong("2026-11-15"),
+        wrong(TODAY, "2026-11-14", "opening-hours"),
+      ]),
       block("c", [wrong("2026-11-19")]),
     ],
     TODAY,
@@ -461,8 +472,8 @@ test("a redo is a line of its own, next to the normal round of its block", () =>
       p.lastReview,
     ]),
     [
-      ["b", "overdue", "2026-11-15", 2, 10, "2026-11-12"],
-      ["a", "today", TODAY, 1, 5, "2026-11-14"],
+      ["b", "overdue", "2026-11-15", 2, 10, "2026-11-14"],
+      ["a", "today", TODAY, 1, 5, "2026-11-13"],
     ],
   );
   assert.deepEqual(
@@ -547,6 +558,13 @@ test("the page names redos in its numbers, its next step and its lines", async (
   ])
     assert.ok(text.includes(expected), expected);
   assert.ok(!text.some((p) => p.includes("cup-size")), "no point is named");
+  // The last result of a redo is the day of the wrong answer, as recorded.
+  assert.ok(text.includes("2026-11-12"));
+  const undated = await open(REDO, [
+    block("a", [wrong(TODAY, null)], { last_review: "2026-11-10" }),
+  ]);
+  assert.ok(undated.includes("redo 1 point · 5 minutes"));
+  assert.ok(!undated.some((p) => /^2026-11-1[0-6]$/.test(p)), "no guess");
   const only = await open(REDO, [pages[0]]);
   assert.ok(only.includes("1 redo ready"));
   assert.ok(only.includes("Due now 1"));

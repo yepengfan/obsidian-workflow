@@ -314,7 +314,7 @@ async function renderHome(dv, app, Notice) {
         const setting = redo?.redoSetting(config, item.domain);
         return setting
           ? redo.redoEntry({
-              dates: redo.redoDates(item.open_points) ?? [],
+              redos: redo.openRedos(item.open_points) ?? [],
               nextReview: dayKey(item.next_review),
               today,
               minutes: setting.minutes,
