@@ -41,7 +41,7 @@ When the learner answers in their own words, map the answer to one of the two. W
 
 ## Primer
 
-A primer teaches a block the learner has never studied. Teach first, demonstrate in full, and only then ask.
+A primer teaches a block the learner has never studied. Teach first, demonstrate in full, and only then ask. Mark where each part starts, as **Headings** says.
 
 1. Read the block's article (`note`) with `practice_read_note`, or with `read_note` chunks when it is too large. Take the points from the block's entry in `practice`; call `practice_review` once the item exists. Before starting, ask what the learner already knows.
 2. Teach the points one at a time, each in this order:
@@ -56,6 +56,18 @@ A primer teaches a block the learner has never studied. Teach first, demonstrate
    Aim for about 20 minutes. At 20 minutes, finish the current point, then ask whether to continue now or learn the rest next time. Never shorten a point to save time. If the learner stops before the drawing check, save nothing, and list the points taught and the points still to teach. The block keeps `item: null`, so next time the learner names it and says which points they have covered, and the primer teaches the rest before the drawing check.
 3. End with a short drawing check on two of the points, following **Review** steps 2 to 4. Use a new scenario and do not show the teaching visuals again.
 4. Judge and close as in **Judge the attempt** and **Close and save**, with the `📘 LEARNED` heading. The guidance given fails `no_substantive_help`, so the item starts at stage 0 and is reviewed the next day.
+
+### Headings
+
+Each heading stands on its own line in the chat. A divider is `---` with a blank line above it.
+
+- **Before the explanation** of a point: `## 📖 Point 2 of 5 · Write sharding`, with the point's number, the total and a short name of the point. The explanation, the demonstration, the "what to watch" table and the takeaway follow it.
+- **Before the question** of a point: a divider, then `## ✏️ Your turn · Point 2 of 5`. It gives only the number, never anything that hints at the answer. The question visual and then the restate step follow it.
+- **Before the drawing check**: a divider, then `## ✏️ Drawing check`, without naming the points it examines. They open the final reply that leads into the check, such as the one that asks whether the learner is ready to draw, and never stand only before the call that opens the canvas.
+
+The number is the point's place among all points of the block, and the total counts them all, also when a primer continues after an earlier session.
+
+A client may hide text before a visual, so each visual of a point repeats the heading of its part as its first line.
 
 ### Demonstration visual
 
@@ -82,7 +94,8 @@ For example, "Split all keys" against "Split hot keys only":
 
 ### Question visual
 
-- Put the question beside the drawing it is about, with its choices labelled A, B, C. When the client lets a visual send a message to the chat, have it send the learner's answer; otherwise ask the learner to reply in the chat.
+- Below the heading line, put the question itself at the very top in large text, with its choices A, B, C directly below it. Keep both apart from the definitions and labels of the drawing. The definitions come next, and then the drawing the question is about, all in the same visual.
+- When the client lets a visual send a message to the chat, have it send the learner's answer; otherwise ask the learner to reply in the chat.
 - Label the original state and keep it visible beside the current state, such as the account balances before the transaction.
 - For a process over time, list every actor and every command they send from the first step, in time order, with the current one highlighted and later ones marked as not run yet.
 - Hide only the answer, shown as `?`.
@@ -95,7 +108,7 @@ Check every primer visual:
 
 - Could someone who has never seen this topic say what every shape and term means? If not, fix it first.
 - When the visual compares designs, can the learner see why one design is better, and what it costs, without guessing?
-- Is every name defined in the visual, with its role in each design, before anything moves or any question is asked? If not, fix it first.
+- Is every name defined in the visual, with its role in each design, before anything moves and, in a visual with a question, above the drawing? If not, fix it first.
 
 In a visual with a question, these checks do not cover the answer hidden behind `?`.
 
