@@ -298,13 +298,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
         muted(row, joined([size(group), unasked(group)]));
       }
     }
-    if (!groups.length)
-      el(
-        root,
-        "p",
-        words.empty ?? "No rounds are recorded yet.",
-        "mdash-empty",
-      );
+    if (!groups.length) el(root, "p", domain().empty, "mdash-empty");
     if (domain().notes.length)
       el(root, "p", joined(domain().notes), "km-notes");
   }

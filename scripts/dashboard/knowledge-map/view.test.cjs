@@ -615,10 +615,10 @@ test("full designs have their own tab, timeline and mistakes", async () => {
 
 test("a design tab without results per point says so", async () => {
   const page = await openPage({ place: { domain: "full-designs" } });
-  assert.match(
-    page.text(),
-    /No results per point are recorded yet\. 1 full design left out/,
-  );
+  assert.deepEqual(texts(page, "mdash-empty"), [
+    "No results per point yet. 1 earlier design was saved without them.",
+  ]);
+  assert.deepEqual(texts(page, "km-notes"), []);
 });
 
 test("the Mistakes tab opens where something is still due", async () => {

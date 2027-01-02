@@ -703,15 +703,20 @@ function readDesigns({ records }) {
       points: [...points.values()],
     });
   }
+  // Designs from before the results per point are only counted.
   const unread = practiced.length - groups.length;
+  const earlier =
+    unread === 1 ? "1 earlier design was" : `${unread} earlier designs were`;
   return {
     groups,
     issues: [],
-    notes: unread
-      ? [
-          `${count(unread, "full design")} left out: no result per point is recorded`,
-        ]
-      : [],
+    empty: `No results per point yet.${unread ? ` ${earlier} saved without them.` : ""}`,
+    notes:
+      groups.length && unread
+        ? [
+            `${count(unread, "full design")} left out: no result per point is recorded`,
+          ]
+        : [],
   };
 }
 
@@ -921,7 +926,6 @@ const ADAPTERS = {
       points: "Points",
       right: "right",
       always: "right",
-      empty: "No results per point are recorded yet.",
     },
     notes: [],
     read: readDesigns,
@@ -1124,6 +1128,7 @@ function buildMap({
       ),
       groups: read.groups,
       mistakes,
+      empty: read.empty ?? "No rounds are recorded yet.",
       notes: read.notes,
       issues: [...read.issues, ...own.flatMap((record) => record.issues)],
     });

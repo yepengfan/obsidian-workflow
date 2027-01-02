@@ -1057,10 +1057,25 @@ test("a point in both sections of a design counts once, with the worse result", 
 });
 
 test("designs without a result per point are counted, not shown", () => {
-  const domain = domainOf(buildMap(input()), "full-designs");
-  assert.deepEqual(domain.groups, []);
-  assert.deepEqual(domain.notes, [
-    "1 full design left out: no result per point is recorded",
+  const old = (id) =>
+    item(id, "system-design", id, [round("2026-03-03", 1, "Passed")]);
+  const read = (...records) => {
+    const map = buildMap(recorded(records));
+    const { groups, notes, empty } = domainOf(map, "full-designs");
+    return [groups.length, groups.length ? notes : [empty, ...notes]];
+  };
+  assert.deepEqual(read(), [0, ["No results per point yet."]]);
+  assert.deepEqual(read(old("picnic")), [
+    0,
+    ["No results per point yet. 1 earlier design was saved without them."],
+  ]);
+  assert.deepEqual(read(old("picnic"), old("market")), [
+    0,
+    ["No results per point yet. 2 earlier designs were saved without them."],
+  ]);
+  assert.deepEqual(read(old("picnic"), museum()), [
+    1,
+    ["1 full design left out: no result per point is recorded"],
   ]);
 });
 
