@@ -1157,3 +1157,29 @@ test("unfinished attempts and recorded notes that cannot be read are reported", 
       /2026-04-14 · Round 2 has a mistake note/,
     );
 });
+
+test("the headings of a design are read as the server writes them, in any case", () => {
+  const written = museum();
+  assert.match(written.text, /^#### Deep Dives$/m);
+  assert.match(written.text, /^#### Core blocks$/m);
+  const names = (text) =>
+    domainOf(
+      buildMap(recorded([{ ...written, text }])),
+      "full-designs",
+    ).groups[0].points.map(({ name }) => name);
+  const expected = [
+    "Many visitors",
+    "Correct a recording",
+    "Offline copies",
+    "API",
+  ];
+  assert.deepEqual(names(written.text), expected);
+  assert.deepEqual(
+    names(
+      written.text
+        .replaceAll("#### Deep Dives", "#### Deep dives")
+        .replaceAll("#### Core blocks", "#### Core Blocks"),
+    ),
+    expected,
+  );
+});

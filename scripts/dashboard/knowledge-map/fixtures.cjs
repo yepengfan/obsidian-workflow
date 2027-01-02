@@ -3,7 +3,7 @@
 const HEADINGS = {
   submission: "Submission",
   criteria: "Pass criteria",
-  dives: "Deep dives",
+  dives: "Deep Dives",
   cores: "Core blocks",
   points: "Points",
   redo: "Redo result",
@@ -229,7 +229,7 @@ const museum = (later = [], extra = {}) =>
     "Museum Audio Guide",
     [
       round("2026-04-10", 1, "Needs work", {
-        "Deep Dives": "- mastered `many-visitors`: Served copies from a cache",
+        dives: "- mastered `many-visitors`: Served copies from a cache",
       }),
       round("2026-04-14", 2, "Passed", {
         criteria: `${HELPED}\n- Recorded \`core_blocks_partial\`: One is weak`,

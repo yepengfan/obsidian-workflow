@@ -46,8 +46,9 @@ const UNFINISHED =
   /^### ((\d{4}-\d{2}-\d{2}) · Not finished)[ \t]*\r?\n\s*\*\*(Not finished)\*\* · /gmu;
 const SECTIONS = {
   criteria: ["Pass criteria"],
-  dives: ["Deep dives", "Deep Dives"],
-  cores: ["Core blocks"],
+  // The server writes the first form of each.
+  dives: ["Deep Dives", "Deep dives"],
+  cores: ["Core blocks", "Core Blocks"],
   points: ["Points"],
   redo: ["Redo result"],
   mistakes: ["Mistakes"],
