@@ -84,6 +84,11 @@
   font-size: 12px;
   white-space: nowrap;
 }
+.km-archived {
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
 .km-word {
   color: var(--km-color);
   font-size: 12.5px;

@@ -232,6 +232,16 @@ const items = () => [
     round("2026-02-04", 1, "Passed"),
   ]),
 ];
+/** The same records with these ones archived. */
+const archive = (...names) =>
+  items().map((record) =>
+    names.includes(record.name)
+      ? {
+          ...record,
+          frontmatter: { ...record.frontmatter, status: "archived" },
+        }
+      : record,
+  );
 
 const notes = () => [
   BLOCKS,
@@ -296,6 +306,7 @@ module.exports = {
   RIGHT_REDO,
   WRONG_REDO,
   SWITCHES,
+  archive,
   blocks,
   fakeApp,
   input,
