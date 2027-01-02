@@ -15,7 +15,7 @@ Practice problem: $ARGUMENTS
 
 If neither a problem number or title nor a request to continue a known problem was explicitly supplied for this invocation, ask the learner to enter a problem number or title and wait. Resume an earlier problem only when the learner explicitly asks to continue it.
 
-Assign a UUIDv4 attempt ID when the problem starts and keep it through follow-ups and retries.
+Assign a UUIDv4 attempt ID when the problem starts and keep it through follow-ups and retries. An attempt saved as not finished is over: a later one gets a new ID.
 
 Read `Learning/Practice/Algorithm/AGENTS.md` for storage conventions, guiding heuristics, Python pitfalls, and verification rules. This skill owns the coaching workflow; the module file owns note maintenance.
 
@@ -110,18 +110,19 @@ If their implementation later increments a counter without advancing the pointer
 
 ## Close the attempt
 
-An attempt ends when the solution passes review, or when the learner stops without one, including a first attempt at a new problem. A pause does not end it. Judge both criteria in `pass_criteria.algorithm` from `practice` with their evidence (in a direct invocation, call `practice` with `domain: algorithm` to read them), following **Judge the attempt** in `Learning/Practice/Review/Content/algorithm.md`. Help given during coaching fails `no_substantive_help`; the server computes pass or fail.
+An attempt ends when the solution passes review, or when the learner stops without one, including a first attempt at a new problem. A pause does not end it. Giving up does, also when you then show the full solution. Judge both criteria in `pass_criteria.algorithm` from `practice` with their evidence (in a direct invocation, call `practice` with `domain: algorithm` to read them), following **Judge the attempt** in `Learning/Practice/Review/Content/algorithm.md`. `tests_pass` alone decides whether the attempt is finished. Help given during coaching does not meet `no_substantive_help`, which is only recorded. **Finished or not finished** in `Learning/Practice/Review/AGENTS.md` has the rules.
 
 Prepare everything that will be saved, then send the **Closing message** in `Learning/Practice/Review/AGENTS.md`. For this domain:
 
 - **Results**: instead of the table, one line with the recognition result, the tests, and the time and space complexity.
+- **Mistakes**: **Mistake notes in Algorithm and System Design** in the same file says what gets a note. Take them from the attempt as it went, also when the learner fixed the mistake before the end.
 - **Best solution**: the solution prepared in **Review code and diagnose errors**, with its code.
-- **To save**: the pattern card and the daily log when the solution passed review, and the practice review record. One save reply confirms the classification and all of them. When the learner stopped without a correct solution, save only the review record.
-- **Verdict**: when the attempt is otherwise ready to pass and its item is not archived, call `practice_confirm_verdict` before sending the message, with the full proposed record as `preview`, and again after any change. For a source without an online judge, skip this call. Set `accepted_reported` only when the learner reported Accepted for this exact submission. The learner sees only the closing message. When writes are disabled the tool does not exist; do not call it.
-- **Verdict on the card**: with the **Closeout card**, do not call `practice_confirm_verdict`. When the attempt is otherwise ready to pass, archived or not, send `verdict`: `accepted` when the learner reported Accepted for this exact submission, `no_judge` for a source without an online judge, and otherwise `awaiting`, with `tests_pass` judged met on that condition. Omit `verdict` when the attempt already fails.
+- **To save**: the pattern card and the daily log when the solution passed review, and the practice review record. One save reply confirms the classification and all of them. When the attempt was not finished, save only the review record.
+- **Verdict**: when the solution passed review, also after a hint, and its item is not archived, call `practice_confirm_verdict` before sending the message, with the full proposed record as `preview`, and again after any change. For a source without an online judge, skip this call. Set `accepted_reported` only when the learner reported Accepted for this exact submission. The learner sees only the closing message. When writes are disabled the tool does not exist; do not call it.
+- **Verdict on the card**: with the **Closeout card**, do not call `practice_confirm_verdict`. When the solution passed review, also after a hint and for an archived item, send `verdict`: `accepted` when the learner reported Accepted for this exact submission, `no_judge` for a source without an online judge, and otherwise `awaiting`, with `tests_pass` judged met on that condition. Omit `verdict` when `tests_pass` is not met.
 - **Not accepted**: ask for the failing case and return to **Review code and diagnose errors** with the same attempt ID.
 
-For a source without an online judge there is no verdict to report: judge `tests_pass` from the examples, as the content file says, and use the ordinary headings and `save`. For one with a judge, when the verdict is not reported but another criterion already failed, Accepted cannot change the result: use `❌ FAIL` with the ordinary `save`, and judge `tests_pass` not met because the verdict was not reported.
+For a source without an online judge there is no verdict to report: judge `tests_pass` from the examples, as the content file says, and use the ordinary headings and `save`.
 
 To classify the solution before sending the message:
 
@@ -144,7 +145,7 @@ After a save reply, follow the module's Pattern, Atom, and Log Rules. With the *
 
 In the text flow, record the attempt in practice review with the same confirmation, unless the item is archived:
 
-- Call `practice_finish_round` once. Put the problem in `topic` following **Create an item** in `Learning/Practice/Review/Content/algorithm.md`: its stable `id`, `domain: algorithm`, `title`, a neutral `prompt` and the verified `source` link. An existing item is reused. Put the attempt ID, the actual local completion date as `completed_on`, any reflection, `observations` and the `criteria` judgments in `attempt`. When `/practice` or `/practice-review-today` runs this skill, reuse its attempt ID; the attempt is still recorded only once.
+- Call `practice_finish_round` once. Put the problem in `topic` following **Create an item** in `Learning/Practice/Review/Content/algorithm.md`: its stable `id`, `domain: algorithm`, `title`, a neutral `prompt` and the verified `source` link. An existing item is reused. Put the attempt ID, the actual local completion date as `completed_on`, any reflection, `observations`, `mistakes` and the `criteria` judgments in `attempt`. When `/practice` or `/practice-review-today` runs this skill, reuse its attempt ID; the attempt is still recorded only once.
 - Report as **What is saved** in `Learning/Practice/Review/AGENTS.md` describes. If practice review is unavailable, say the attempt was not recorded.
 
 Preserve the existing pattern/atom/log organization and dashboard metadata. Add relevant sections as needed to cards touched by the session; do not bulk-migrate historical notes or leave template guidance/placeholders in finished notes.

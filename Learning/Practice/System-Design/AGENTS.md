@@ -129,18 +129,18 @@ Learning/Practice/System-Design/
 - Frontmatter must include `topic`, `started`, and one lifecycle status tag below.
 - Include a Progress table for each Delivery Framework step, Pending Questions, Key Learnings, and the next step for resuming. New files use a Next Session section; preserve the legacy heading in existing files.
 - The Home.md SD tab detects `system-design/wip` and `system-design/planned`: WIP entries show "Continue →", and planned entries appear in the upcoming practice queue.
-- A superseded core coverage checkpoint uses `system-design/retired` instead of WIP. It is terminal: retain the evidence but never resume, grade or register that round.
-- After Phase 3, replace the status tag with `system-design/done` and retain the files.
+- Saving an ended attempt sets the status tag: `system-design/done` when it was finished, `system-design/retired` when it was not. Retain the files of both.
 
 #### Status lifecycle
 
 ```text
-system-design/planned → system-design/wip → system-design/done (graded) or system-design/retired (ungraded)
+system-design/planned → system-design/wip → system-design/done (finished) or system-design/retired (not finished)
 ```
 
 - `planned`: a learning plan has pre-created a Solution skeleton, but practice has not started; all six steps remain ⬜.
 - `wip`: practice is in progress. New sessions created by `/sysd-solve <topic>` start here.
 - `done`: design, review, and Phase 3 saving are complete.
+- `retired`: the attempt was stopped before all six steps were done, or dropped for a fresh one. It is never resumed, and its saved answers stay in the profile.
 - A direct `/sysd-solve` without arguments automatically resumes only actual WIP sessions and does not list planned ones. A `/practice` handoff to a new problem suggests the roadmap's next problem, or asks for a topic, instead of restoring unrelated WIP (sysd-solve **Choose a new problem**).
 - When a planned topic is selected, run the sysd-solve **Pre-problem check** first. Replace its status with WIP only once the learner starts the design, directly or after any triage, then continue from progress.md's recorded next step. A skeleton left while the learner triages stays planned.
 

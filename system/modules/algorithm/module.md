@@ -5,7 +5,7 @@ type: knowledge
 status: active
 enabled: true
 created: 2026-05-07
-updated: 2027-01-01
+updated: 2027-01-03
 depends_on: [dashboard, practice-review]
 requires:
   cli: [claude]
@@ -22,6 +22,7 @@ pass_criteria:
   - no_substantive_help
   - id: tests_pass
     rule: The final submission passed every test case of the item's judge, LeetCode or the source's own. Without an online judge, it passed every public example and each edge case checked in review.
+finished_by: tests_pass
 tags: [system/module]
 ---
 
@@ -41,6 +42,7 @@ Coach messages, learner explanations and reflections, and new note content use E
 ### Data Flow
 
 - **Input**: `/algo-solve <LC#>` → guided problem solving → code review → one closing message with the result, the best solution when it applies and what will be saved → one confirmation saves a pattern card, log entry and practice review record.
+- **Result**: a solution that passes all tests moves the problem up. Help and mistakes are only recorded, each mistake as a short note. Without one, the attempt is not finished: it can be saved, and the problem stays due.
 
 ## Quick Start
 
