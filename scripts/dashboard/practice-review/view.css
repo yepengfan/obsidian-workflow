@@ -365,6 +365,20 @@
 .practice-review-dashboard .pr-unmet {
   color: var(--text-error);
 }
+.practice-review-dashboard .pr-result.wrong {
+  color: var(--outcome-wrong);
+}
+.practice-review-dashboard .pr-result.assisted {
+  color: var(--outcome-hints);
+}
+.practice-review-dashboard .pr-redo {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+}
+.practice-review-dashboard .pr-none {
+  color: var(--text-muted);
+}
 .practice-review-dashboard tr.pr-group th {
   text-align: left;
   font-size: 10px;

@@ -128,8 +128,18 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
   }
   const pill = (parent, outcome, text = OUTCOME_LABELS[outcome]) =>
     el(parent, "span", text, `km-pill km-${outcome}`);
-  const comingUp = (parent, outcome) =>
-    el(parent, "span", "coming up again", `km-again km-${outcome}`);
+  /** When an open mistake is asked again. Older records only say that it is. */
+  const comingUp = (parent, outcome, state) =>
+    el(
+      parent,
+      "span",
+      !state
+        ? "coming up again"
+        : state.redo
+          ? `redo on ${date(state.redo)}`
+          : "asked first next time",
+      `km-again km-${outcome}`,
+    );
   const muted = (parent, text) => el(parent, "span", text, "km-muted");
   const joined = (parts) => parts.filter(Boolean).join(" · ");
   function choices(parent, cls, label, options, selected, action) {
@@ -156,7 +166,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
           joined([
             result.subject.label,
             date(result.date),
-            `Round ${result.round}`,
+            result.redo ? "Redo" : `Round ${result.round}`,
             result.word,
           ]),
         )
@@ -184,14 +194,18 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
   const missedPoints = (group) =>
     group.points
       .filter((point) => point.results.some(isMistake))
-      .map((point) => ({
-        point,
-        outcome: worst(point.results),
-        missed: point.results.filter(isMistake).length,
-        again: group.mistakes.some(
+      .map((point) => {
+        const open = group.mistakes.filter(
           (entry) => entry.again && entry.points.includes(point),
-        ),
-      }))
+        );
+        return {
+          point,
+          outcome: worst(point.results),
+          missed: point.results.filter(isMistake).length,
+          again: open.length > 0,
+          state: open[0]?.state,
+        };
+      })
       .sort(
         (a, b) =>
           b.again - a.again ||
@@ -218,11 +232,22 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
         0,
         missed.length > CARD_ROWS ? CARD_ROWS - 1 : CARD_ROWS,
       );
-      for (const { point, outcome, again } of rows) {
+      for (const { point, outcome, again, state } of rows) {
         const row = el(card, "span", "", "km-row");
         symbol(row, outcome);
-        el(row, "span", point.name, "km-name").title = point.name;
-        if (again) comingUp(row, outcome);
+        if (state) {
+          // The state moves below a long name, so neither is cut.
+          const both = el(row, "span", "", "km-both");
+          el(both, "span", point.name);
+          const note = comingUp(both, outcome, state);
+          if (!state.redo) {
+            note.title = note.textContent;
+            note.textContent = "asked first";
+          }
+        } else {
+          el(row, "span", point.name, "km-name").title = point.name;
+          if (again) comingUp(row, outcome);
+        }
         score(row, point);
       }
       const more = missed.length - rows.length;
@@ -311,7 +336,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
         const line = el(node, "span", "", "km-line");
         el(line, "b", entry.subject.name);
         pill(line, entry.outcome);
-        if (entry.again) comingUp(line, entry.outcome);
+        if (entry.again) comingUp(line, entry.outcome, entry.state);
         muted(
           line,
           joined([
@@ -342,8 +367,14 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
       const head = el(item, "div", "", "km-day");
       el(head, "b", date(entry.date));
       const detail = muted(head, "");
-      if (entry.round) link(detail, entry.record, `Round ${entry.round}`);
-      if (entry.right)
+      if (entry.record)
+        link(
+          detail,
+          entry.record,
+          entry.redo ? "Redo" : `Round ${entry.round}`,
+        );
+      // A redo is about one point, so there are no others to count.
+      if (entry.right && !entry.redo)
         el(
           detail,
           "span",
@@ -426,7 +457,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
       ({ record }) => record === place.mistake.record,
     );
     const result = entry.missed[Math.max(index, 0)];
-    const { scene, did, key } = result.mistake;
+    const { scene, did, key, note: written } = result.mistake;
     const { subject } = entry;
     heading(subject.name, place.topic ? group.title : "Mistakes");
     const under = el(root, "div", "", "km-under km-line");
@@ -438,30 +469,52 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
         // A problem is named by its patterns; a point is already the title.
         ...(subject.label ? [entry.points.map((p) => p.name).join(", ")] : []),
         date(result.date),
+        result.redo ? "Redo" : "",
       ]),
     );
+    if (written) {
+      const corrected = entry.history
+        .slice(entry.history.indexOf(result))
+        .find((later) => !isMistake(later));
+      if (corrected)
+        el(
+          under,
+          "span",
+          `✓ corrected on ${date(corrected.date)}`,
+          "km-again km-right",
+        );
+      else comingUp(under, result.outcome, entry.state);
+    }
     el(
       root,
       "p",
       scene ?? "No scenario was recorded.",
       scene ? "km-scene" : "km-scene km-missing",
     );
-    const note = (title, text, outcome, cls = "") => {
+    const note = (outcome, parts) => {
       const block = el(root, "section", "", `km-note km-${outcome}`);
-      el(block, "h2", title);
-      el(
-        block,
-        "p",
-        text ?? "Nothing was recorded.",
-        text ? cls : "km-missing",
-      );
+      for (const [title, text, cls = ""] of parts) {
+        el(block, "h2", title);
+        el(
+          block,
+          "p",
+          text ?? "Nothing was recorded.",
+          text ? cls : "km-missing",
+        );
+      }
     };
-    note("What you did", did, result.outcome, "km-clamp");
-    note(
-      key?.from === "reflection" ? "Remember, in your words" : "Remember",
-      key?.text,
-      "right",
-    );
+    note(result.outcome, [
+      ["What you did", did, "km-clamp"],
+      ...(written?.gap ? [["The gap", written.gap]] : []),
+    ]);
+    note("right", [
+      ...(written?.right ? [["What is right", written.right]] : []),
+      [
+        key?.from === "reflection" ? "Remember, in your words" : "Remember",
+        key?.text,
+        key?.from === "note" ? "km-keep" : "",
+      ],
+    ]);
     const foot = el(root, "div", "", "km-foot");
     link(foot, result.record, "Open full record ↗");
     if (entry.missed.length < 2) return;
@@ -562,6 +615,7 @@ async function showPage(dv, app) {
     return;
   }
   const loading = say("Reading your practice records…");
+  await dv.view("scripts/dashboard/practice-review/redo", shared);
   await dv.view("scripts/dashboard/knowledge-map/model", shared);
   const { knowledge, ui } = shared;
   try {

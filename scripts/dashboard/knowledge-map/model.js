@@ -4,9 +4,17 @@
 //
 // domain -> groups -> points -> results. A result is one recorded answer:
 //   { date, round, outcome, word, subject, record, mistake }
+// A redo of a single wrong point is a result too; it has redo: true instead of
+// a round number.
 // `subject` is what was answered: the point itself, or the algorithm problem
 // that practises the point. Mistakes, "coming up again" and totals follow the
 // subject, so a problem that belongs to several points is counted once.
+
+// The caller loads practice-review/redo.js first and passes input.redo.
+const { dateKey, redoEntry, redoSetting } =
+  typeof dv === "undefined"
+    ? require("../practice-review/redo.js")
+    : input.redo;
 
 const ITEMS = "Learning/Practice/Review/Items/";
 const MODULE = "knowledge-map";
@@ -24,13 +32,17 @@ const worst = (results) =>
 
 // ── Record text ──
 
-// An attempt is a dated heading followed by its bold result line. Other lines
-// that look like a heading are learner text. The MCP server reads it the same way.
-const ROUND =
-  /^### ((\d{4}-\d{2}-\d{2}) · (?:Round (\d+)|第 (\d+) 轮))[ \t]*\r?\n\s*\*\*([^*\n]+)\*\* · /gmu;
+// A round or a redo is a dated heading followed by its bold result line. Other
+// lines that look like a heading are learner text. The MCP server reads it the
+// same way.
+const ENTRY =
+  /^### ((\d{4}-\d{2}-\d{2}) · (?:Round (\d+)|第 (\d+) 轮|Redo ([a-z0-9-]+)))[ \t]*\r?\n\s*\*\*([^*\n]+)\*\* · /gmu;
+const REDO_WORDS = ["Right", "Partly right", "Wrong"];
 const SECTIONS = {
   criteria: ["Pass criteria"],
   points: ["Points"],
+  redo: ["Redo result"],
+  mistakes: ["Mistakes"],
   reflection: ["My reflection", "本人心得"],
   submission: ["Submission", "本次作答"],
   feedback: ["Feedback", "练习反馈"],
@@ -40,20 +52,37 @@ const SECTION_HEADING = new RegExp(
   "gmu",
 );
 
-function parseRounds(text) {
-  const matches = [...text.matchAll(ROUND)];
+// Sections with the learner's or the coach's free text. They come last.
+const FREE_TEXT = ["reflection", "submission", "feedback"].flatMap(
+  (name) => SECTIONS[name],
+);
+// Newer sections, so an older text may contain such a line by chance.
+const BEFORE_FREE_TEXT = [...SECTIONS.redo, ...SECTIONS.mistakes];
+
+/** Every round and redo in the order of the record. `redo` is the redone point. */
+function parseEntries(text) {
+  const matches = [...text.matchAll(ENTRY)].filter(
+    (match) => !match[5] || REDO_WORDS.includes(match[6].trim()),
+  );
   return matches.map((match, index) => ({
     heading: match[1],
     date: match[2],
-    round: Number(match[3] ?? match[4]),
-    word: match[5].trim(),
+    ...(match[5]
+      ? { redo: match[5] }
+      : { round: Number(match[3] ?? match[4]) }),
+    order: index,
+    word: match[6].trim(),
     text: text.slice(match.index, matches[index + 1]?.index ?? text.length),
   }));
 }
 
-/** The text below one of the round's own headings, or null when it has none. */
+/** The text below one of the entry's own headings, or null when it has none. */
 function section(round, name) {
-  const headings = [...round.text.matchAll(SECTION_HEADING)];
+  const all = [...round.text.matchAll(SECTION_HEADING)];
+  const free = all.findIndex((h) => FREE_TEXT.includes(h[1]));
+  const headings = all.filter(
+    (h, index) => free < 0 || index < free || !BEFORE_FREE_TEXT.includes(h[1]),
+  );
   const index = headings.findIndex((h) => SECTIONS[name].includes(h[1]));
   if (index < 0) return null;
   const start = headings[index].index + headings[index][0].length;
@@ -210,6 +239,11 @@ function keyLine({ reflections, feedback, evidence, context, alone }) {
 }
 
 const SCENE_LENGTH = 150;
+const shorten = (text) =>
+  text.length <= SCENE_LENGTH
+    ? text
+    : text.slice(0, SCENE_LENGTH).replace(/\W*\s\S*$/, "") + "…";
+
 /** The first sentence of the task, as a reminder of the situation. */
 function scene(text) {
   const task = plain(text).replace(
@@ -217,23 +251,76 @@ function scene(text) {
     "",
   );
   if (!task || task.startsWith("Primer")) return null;
-  const first = sentences(task)[0] ?? task;
-  return first.length <= SCENE_LENGTH
-    ? first
-    : first.slice(0, SCENE_LENGTH).replace(/\W*\s\S*$/, "") + "…";
+  return shorten(sentences(task)[0] ?? task);
+}
+
+const PARAGRAPH_LENGTH = 200;
+/** The scenario's first paragraph in whole sentences, for a mistake with a note. */
+function sceneParagraph(text) {
+  const task = (text ?? "")
+    .trim()
+    .replace(/^Canvas:.*(?:\r?\n\s*)*/i, "")
+    .replace(/^(?:#+ |\*\*)?Scenario:?(?:\*\*)?:?\s+/i, "");
+  const [paragraph] = task.split(/\r?\n[ \t]*\r?\n/);
+  const [first, ...rest] = plain(paragraph)
+    .replace(/\n/g, " ")
+    .split(SENTENCE_END);
+  if (!first) return null;
+  let shown = shorten(first);
+  for (const sentence of rest) {
+    if (shown.length + sentence.length >= PARAGRAPH_LENGTH) break;
+    shown += ` ${sentence}`;
+  }
+  return shown;
+}
+
+// ── Mistake notes ──
+
+const NOTE_HEADING =
+  /^##### `([a-z0-9-]+)` · (?:wrong|partly right) · (?:redo (\d{4}-\d{2}-\d{2})|first next time)\s*$/;
+const NOTE_LINE = /^- (You|Right|Gap|Remember): (.*\S)\s*$/;
+
+/**
+ * The notes of one round or redo by point: what was answered, what is right,
+ * the gap, the line to remember and the redo date. A point without a written
+ * note has only its heading. Rounds from before the notes have none.
+ */
+function readNotes(record, entry) {
+  const notes = new Map();
+  let note = null;
+  let readable = true;
+  for (const line of (section(entry, "mistakes") ?? "").split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const heading = line.match(NOTE_HEADING);
+    const text = line.match(NOTE_LINE);
+    if (heading && !notes.has(heading[1])) {
+      note = { redo: heading[2] ?? null };
+      notes.set(heading[1], note);
+    } else if (text && note) note[text[1].toLowerCase()] = plain(text[2]);
+    else {
+      readable = false;
+      if (line.startsWith("#")) note = null;
+    }
+  }
+  if (!readable)
+    record.report(`${entry.heading} has a mistake note that cannot be read.`);
+  return notes;
 }
 
 // ── Records ──
 
-const byTime = (a, b) => a.date.localeCompare(b.date) || a.round - b.round;
+// On the same day the order in the record decides.
+const byTime = (a, b) =>
+  a.date.localeCompare(b.date) || (a.order ?? 0) - (b.order ?? 0);
 
-/** One review item with its rounds and everything about it that cannot be trusted. */
+/** One review item with its history and everything about it that cannot be trusted. */
 function readRecord({ path, name, frontmatter, text }) {
-  const rounds = parseRounds(text);
+  const entries = parseEntries(text);
+  const rounds = entries.filter((entry) => !entry.redo);
   const issues = [];
   const report = (reason) => issues.push({ path, name, reason });
   if (!frontmatter)
-    return { path, name, domain: null, rounds: [], issues, report };
+    return { path, name, domain: null, entries, rounds: [], issues, report };
   const expected = frontmatter.review_count;
   if (!Number.isInteger(expected) || expected < 0)
     report("The number of rounds is missing from its properties.");
@@ -250,6 +337,9 @@ function readRecord({ path, name, frontmatter, text }) {
     title: String(frontmatter.title ?? name),
     prompt: String(frontmatter.prompt ?? ""),
     domain: frontmatter.domain ?? null,
+    active: frontmatter.status === "active",
+    nextReview: dateKey(frontmatter.next_review),
+    entries,
     rounds,
     issues,
     report,
@@ -295,18 +385,23 @@ function pointName(id, meaning) {
   );
 }
 
-/** The `#### Points` lines of one round. */
+/** The point lines of one round, or the single one of a redo. */
 function readPoints(record, round) {
-  const text = section(round, "points");
+  const name = round.redo ? "redo" : "points";
+  const text = section(round, name);
   if (text === null) {
-    record.report(`${round.heading} has no Points section.`);
+    record.report(`${round.heading} has no ${SECTIONS[name][0]} section.`);
     return [];
   }
   const found = new Map();
   for (const line of text.split(/\r?\n/).filter((line) => line.trim())) {
     const match = line.match(/^- (\S+) `([a-z0-9-]+)`:\s*(.*)$/);
     const outcome = match && POINT_OUTCOMES[match[1]];
-    if (!outcome || found.has(match[2]))
+    if (
+      !outcome ||
+      found.has(match[2]) ||
+      (round.redo && round.redo !== match[2])
+    )
       record.report(`${round.heading} has a point that cannot be read.`);
     else
       found.set(match[2], {
@@ -320,7 +415,28 @@ function readPoints(record, round) {
   return [...found.values()];
 }
 
-function readSystemDesign({ records, notes }) {
+/**
+ * Says when the open mistakes of a block are asked again: `state.redo` is the
+ * date of a point's own redo, or null when the next normal round asks it first.
+ * Only mistakes with a note have a state, and only while the block is practised.
+ */
+function addStates(record, points, { redoing, today }) {
+  if (!redoing || !record.active) return;
+  const open = points
+    .map((point) => point.results.at(-1).mistake)
+    .filter((mistake) => mistake?.note);
+  const dates = open.flatMap(({ note }) => note.redo ?? []);
+  const entry = redoEntry({
+    dates,
+    nextReview: record.nextReview,
+    today,
+    minutes: redoing.minutes,
+  });
+  for (const mistake of open)
+    mistake.state = { redo: entry?.merged ? null : mistake.note.redo };
+}
+
+function readSystemDesign({ records, notes, redoing, today }) {
   const map = notes.find((note) => note.path === BLOCKS);
   const blocks = parseBlocks(map?.text ?? "");
   const issues = [];
@@ -337,8 +453,9 @@ function readSystemDesign({ records, notes }) {
       record.report("Its block is not in the block map.");
     const points = new Map();
     const unknown = new Set();
-    for (const round of record.rounds) {
+    for (const round of record.entries) {
       const answered = readPoints(record, round);
+      const notes = readNotes(record, round);
       const contexts = new Map();
       for (const { id, word, outcome, evidence } of answered) {
         if (!points.has(id)) {
@@ -355,7 +472,8 @@ function readSystemDesign({ records, notes }) {
         const point = points.get(id);
         const result = {
           date: round.date,
-          round: round.round,
+          ...(round.redo ? { redo: true } : { round: round.round }),
+          order: round.order,
           word,
           outcome,
           subject: { id: point.id, name: point.name, label: "" },
@@ -364,6 +482,7 @@ function readSystemDesign({ records, notes }) {
         point.results.push(result);
         if (isMistake(result))
           contexts.set(result, {
+            note: notes.get(id),
             evidence,
             text: `${point.name} ${point.meaning} ${evidence}`,
           });
@@ -375,28 +494,34 @@ function readSystemDesign({ records, notes }) {
         readReflection(round),
         missed.map(([, context]) => context.text),
       );
-      missed.forEach(([result, { evidence, text }], index) => {
+      missed.forEach(([result, { note, evidence, text }], index) => {
+        const submission = section(round, "submission");
         result.mistake = {
-          scene: scene(section(round, "submission")),
-          did: evidence || null,
-          key: keyLine({
-            reflections: reflections[index],
-            feedback,
-            evidence,
-            context: text,
-            alone: missed.length === 1,
-          }),
+          scene: note ? sceneParagraph(submission) : scene(submission),
+          did: note?.you ?? (evidence || null),
+          key: note?.remember
+            ? { text: note.remember, from: "note" }
+            : keyLine({
+                reflections: reflections[index],
+                feedback,
+                evidence,
+                context: text,
+                alone: missed.length === 1,
+              }),
+          ...(note && { note }),
         };
       });
     }
+    addStates(record, [...points.values()], { redoing, today });
     for (const id of unknown)
       record.report(`The point ${id} is not in the block map.`);
     groups.push({
       id: record.id,
       title: record.title,
-      rounds: record.rounds.map(({ date, round, heading }) => ({
+      entries: record.entries.map(({ date, round, redo, order, heading }) => ({
         date,
-        round,
+        ...(redo ? { redo: true } : { round }),
+        order,
         record: `${record.path}#${heading}`,
       })),
       record: record.path,
@@ -456,6 +581,7 @@ function readProblem(record) {
     const result = {
       date: round.date,
       round: round.round,
+      order: round.order,
       word: round.word,
       outcome,
       subject,
@@ -567,7 +693,7 @@ function readAlgorithm({ records, notes }) {
     return {
       id: title,
       title,
-      rounds: null,
+      entries: null,
       record: null,
       info: [count(solved.size, "problem"), count(points.length, "pattern")],
       unasked: 0,
@@ -634,13 +760,16 @@ function mistakesOf(points) {
     .map(({ subject, points, results }) => {
       const sorted = [...results].sort(byTime);
       const missed = sorted.filter(isMistake).reverse();
+      const again = isMistake(sorted.at(-1));
       return {
         subject,
         points,
         history: sorted,
         missed,
         outcome: worst(missed),
-        again: isMistake(sorted.at(-1)),
+        again,
+        // When it is asked again, if the record says so.
+        state: (again && missed[0].mistake.state) || null,
       };
     })
     .filter((entry) => entry.missed.length)
@@ -654,25 +783,28 @@ function mistakesOf(points) {
 
 /**
  * What happened in a group, oldest first: every mistake, and the first right
- * answer after one. With rounds, each round is an entry and its other right
- * points are only counted; otherwise there is one entry per eventful day.
+ * answer after one. A group with entries of its own shows each round and redo,
+ * and only counts the other right points; otherwise there is one entry per
+ * eventful day.
  */
 function timelineOf(group) {
   const entries = new Map();
-  const entry = (date, round, record) => {
-    const key = round ? `${date} ${round}` : date;
+  const place = (item) => {
+    const key = group.entries ? `${item.date} ${item.order}` : item.date;
     if (!entries.has(key))
-      entries.set(key, { date, round, record, right: 0, events: [] });
+      entries.set(key, {
+        ...(group.entries ? item : { date: item.date }),
+        right: 0,
+        events: [],
+      });
     return entries.get(key);
   };
-  for (const { date, round, record } of group.rounds ?? [])
-    entry(date, round, record);
-  const place = (result) =>
-    entry(result.date, group.rounds ? result.round : null);
-  if (group.rounds)
+  if (group.entries) {
+    group.entries.forEach(place);
     for (const point of group.points)
       for (const result of point.results)
         if (!isMistake(result)) place(result).right++;
+  }
   const position = ({ points }) => group.points.indexOf(points[0]);
   const mistakes = [...group.mistakes].sort(
     (a, b) => position(a) - position(b),
@@ -689,7 +821,7 @@ function timelineOf(group) {
         open = false;
         const at = place(result);
         at.events.push({ result, mistake, times: 0 });
-        if (group.rounds) at.right--;
+        if (group.entries) at.right--;
       }
     }
   }
@@ -711,9 +843,17 @@ function summarize(domains) {
 
 /**
  * Turns files into the map. `switches` is the module's `domains` setting and
- * `isEnabled(id)` tells whether another module is on.
+ * `isEnabled(id)` tells whether another module is on. `review` holds the
+ * properties of the practice-review module, for its redo setting.
  */
-function buildMap({ items, notes, switches, isEnabled }) {
+function buildMap({
+  items,
+  notes,
+  switches,
+  isEnabled,
+  review = null,
+  today = dateKey(new Date()),
+}) {
   const records = items.map(readRecord);
   const domains = [];
   const issues = [];
@@ -733,6 +873,8 @@ function buildMap({ items, notes, switches, isEnabled }) {
     const own = records.filter((record) => record.domain === setting.source);
     const read = adapter.read({
       records: own,
+      redoing: redoSetting(review, setting.source),
+      today,
       notes: notes.filter((note) =>
         adapter.notes.some((place) => note.path.startsWith(place)),
       ),
@@ -832,7 +974,8 @@ async function load(app, getModule) {
     read(wanted.length ? [ITEMS] : []),
     read(wanted),
   ]);
-  return buildMap({ items, notes, switches, isEnabled });
+  const review = getModule("practice-review");
+  return buildMap({ items, notes, switches, isEnabled, review });
 }
 
 const knowledge = {

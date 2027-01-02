@@ -4,16 +4,41 @@ const HEADINGS = {
   submission: "Submission",
   criteria: "Pass criteria",
   points: "Points",
+  redo: "Redo result",
+  mistakes: "Mistakes",
   reflection: "My reflection",
   feedback: "Feedback",
 };
 
 /** One round as the practice server writes it. */
-function round(date, n, result, sections = {}) {
-  return [
-    `### ${date} · Round ${n}`,
-    "",
+const round = (date, n, result, sections) =>
+  entry(
+    `${date} · Round ${n}`,
     `**${result}** · Next review 2026-12-31`,
+    sections,
+  );
+
+/** One redo of a single point as the practice server writes it. */
+const redo = (date, id, result, sections) =>
+  entry(
+    `${date} · Redo ${id}`,
+    `**${result}** · 4 min · stage and next review unchanged`,
+    sections,
+  );
+
+/** A mistake note. `next` is "redo 2026-03-05" or "first next time". */
+const mistakeNote = (id, state, next, lines = {}) =>
+  [
+    `##### \`${id}\` · ${state} · ${next}`,
+    "",
+    ...Object.entries(lines).map(([name, text]) => `- ${name}: ${text}`),
+  ].join("\n");
+
+function entry(heading, result, sections = {}) {
+  return [
+    `### ${heading}`,
+    "",
+    result,
     "",
     ...Object.entries(sections).flatMap(([name, text]) => [
       `#### ${HEADINGS[name] ?? name}`,
@@ -28,10 +53,67 @@ function item(id, domain, title, rounds, extra = {}) {
   return {
     path: `Learning/Practice/Review/Items/${id}.md`,
     name: id,
-    frontmatter: { id, domain, title, review_count: rounds.length, ...extra },
+    frontmatter: {
+      id,
+      domain,
+      title,
+      review_count: rounds.filter((text) => !/^### .* · Redo /.test(text))
+        .length,
+      ...extra,
+    },
     text: [`# ${title}`, "", "## Attempts", "", ...rounds].join("\n"),
   };
 }
+
+const NOTE = {
+  You: "The shop opens when I wake up.",
+  Right: "The shop opens at nine and closes at five.",
+  Gap: "Guests cannot know when that is.",
+  Remember: "Put the hours on the door.",
+};
+/** The tea shop after the mistake notes came in, with the given later entries. */
+const notedShop = (later = [], extra = {}) =>
+  item(
+    "sdb-tea-shop",
+    "sd-blocks",
+    "Tea Shop",
+    [
+      round("2026-03-01", 1, "Needs work", {
+        points: "- weak `cup-size`: Took the biggest cup.",
+        reflection: "small cups first",
+      }),
+      round("2026-03-02", 2, "Passed", {
+        points: [
+          "- weak `opening-hours`: 0 of 2 fixed checks met",
+          "- partial `queue-order`: 1 of 2 fixed checks met",
+        ].join("\n"),
+        mistakes: [
+          mistakeNote("opening-hours", "wrong", "redo 2026-03-05", NOTE),
+          mistakeNote("queue-order", "partly right", "first next time"),
+        ].join("\n\n"),
+        submission:
+          "Canvas: [[tea.excalidraw]]\n\nScenario\n\nYou run a tea shop. It is noon. Ten guests wait at the door.\n\nMy drawing\n\nA door.",
+      }),
+      ...later,
+    ],
+    { status: "active", next_review: "2099-01-01", ...extra },
+  );
+const WRONG_REDO = redo("2026-03-05", "opening-hours", "Wrong", {
+  redo: "- weak `opening-hours`: 0 of 2 fixed checks met",
+  mistakes: mistakeNote("opening-hours", "wrong", "redo 2026-03-08", {
+    ...NOTE,
+    Remember: "Say both hours.",
+  }),
+  submission: "Scenario: You open a second tea shop. It has no door yet.",
+});
+const RIGHT_REDO = redo("2026-03-08", "opening-hours", "Right", {
+  redo: "- mastered `opening-hours`: 2 of 2 fixed checks met",
+});
+/** The redo setting of the practice-review module. */
+const REVIEW = {
+  enabled: true,
+  redo: { after_days: 3, minutes: 5, domains: ["sd-blocks"] },
+};
 
 const blocks = (text) => ({
   path: "Learning/Practice/System-Design/Blocks.md",
@@ -189,14 +271,21 @@ const modules =
 
 module.exports = {
   BLOCKS,
+  NOTE,
+  REVIEW,
+  RIGHT_REDO,
+  WRONG_REDO,
   SWITCHES,
   blocks,
   fakeApp,
   input,
   item,
   items,
+  mistakeNote,
   modules,
+  notedShop,
   notes,
   pattern,
+  redo,
   round,
 };

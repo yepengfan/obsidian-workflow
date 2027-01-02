@@ -20,6 +20,7 @@ test("review counts validate dates, distinguish unscheduled items and retain arc
   ];
   assert.deepEqual(reviewCounts(items, "2026-11-17"), {
     today: 1,
+    redos: 0,
     overdue: 1,
     unstarted: 1,
     invalid: 1,
@@ -79,7 +80,7 @@ test("weekly activity uses calendar weeks and excludes future/invalid records", 
 });
 
 /** Renders Home in the isolated scope that dv.view uses. */
-async function renderHome(t, { app, getModule, missing = [] }) {
+async function renderHome(t, { app, getModule, missing = [], reviews = [] }) {
   const fs = require("node:fs"),
     vm = require("node:vm");
   const roots = [],
@@ -130,11 +131,13 @@ async function renderHome(t, { app, getModule, missing = [] }) {
             round_completed_on: "2026-11-21",
           },
         ];
+      if (scope === '"Learning/Practice/Review/Items"') return reviews;
       return [];
     },
     view: async (name, input) => {
       const file = {
         "scripts/dashboard/ui": "/../ui/view.js",
+        "scripts/dashboard/practice-review/redo": "/../practice-review/redo.js",
         "scripts/dashboard/knowledge-map/model": "/../knowledge-map/model.js",
       }[name];
       // Dataview reports a view it cannot run in place and does not throw.
@@ -252,4 +255,45 @@ test("a Knowledge Map that cannot load leaves the rest of Home intact", async (t
       el.textContent.startsWith("The records could not be read"),
     ),
   );
+});
+
+test("the review card counts redos only when one is due", async (t) => {
+  const today = dayKey(new Date());
+  const block = (due, next_review = shiftDay(today, 9)) => ({
+    status: "active",
+    domain: "sd-blocks",
+    review_count: 1,
+    next_review,
+    open_points: [{ id: "cup-size", state: "wrong", due }],
+  });
+  const redo = { after_days: 3, minutes: 5, domains: ["sd-blocks"] };
+  const numbers = async (reviews, { setting = redo, missing } = {}) => {
+    const all = await renderHome(t, {
+      app: fakeApp(),
+      getModule: (id) => ({ ...modules()(id), redo: setting }),
+      missing,
+      reviews,
+    });
+    const texts = all.map(({ textContent }) => textContent);
+    const start = texts.indexOf("Due today") - 1;
+    const end = texts.indexOf("Not started") + 1;
+    return texts.slice(start, end).filter(Boolean).join(" ");
+  };
+  const none = "0 Due today 0 Overdue 0 Not started";
+  const due = [block(today), block(shiftDay(today, -2))];
+  assert.equal(
+    await numbers(due),
+    "0 Due today 2 Redo 0 Overdue 0 Not started",
+  );
+  assert.equal(await numbers([block(shiftDay(today, 1))]), none);
+  assert.equal(await numbers([{ ...block(today), status: "archived" }]), none);
+  assert.equal(await numbers([{ ...block(today), open_points: 7 }]), none);
+  assert.equal(
+    await numbers([block(today, today)]),
+    "1 Due today 0 Overdue 0 Not started",
+    "the redo is part of the round",
+  );
+  assert.equal(await numbers(due, { setting: null }), none);
+  const missing = ["scripts/dashboard/practice-review/redo"];
+  assert.equal(await numbers(due, { missing }), none);
 });

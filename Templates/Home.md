@@ -8,6 +8,9 @@ updated: 2027-01-02
 
 ## Design Decisions
 
+> [!note] 2027-01-02 - Redo number on the Practice Review card
+> - When a redo of a single wrong point is due, the card shows their number between Due today and Overdue. Otherwise the card keeps its three numbers. A redo that is part of a due round is not counted.
+
 > [!note] 2027-01-02 - Knowledge Map card
 > - Add Knowledge Map to the Learning group with three totals: Wrong, Partly right and With hints. Each missed point or problem counts once, by its worst result.
 > - The footer shows how many are coming up again and opens the Mistakes tab; the header link opens the map. The records are read after Home is shown, so they do not hold it up.

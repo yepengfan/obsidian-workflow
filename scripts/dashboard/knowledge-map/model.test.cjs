@@ -2,15 +2,22 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { buildMap, load, memory, timelineOf } = require("./model.js");
 const {
+  NOTE,
+  REVIEW,
+  RIGHT_REDO,
   SWITCHES,
+  WRONG_REDO,
   blocks,
   fakeApp,
   input,
   item,
   items,
+  mistakeNote,
   modules,
+  notedShop,
   notes,
   pattern,
+  redo,
   round,
 } = require("./fixtures.cjs");
 
@@ -470,9 +477,9 @@ test("the timeline tells rounds for blocks and eventful days for patterns", () =
     ],
   ]);
   assert.deepEqual(story(groupOf(map, "algorithm", "Counting")), [
-    ["2026-02-01", null, 0, [["Count Apples", "wrong", 1]]],
-    ["2026-02-02", null, 0, [["Count Apples", "hints", 2]]],
-    ["2026-02-05", null, 0, [["Count Apples", "right", 0]]],
+    ["2026-02-01", undefined, 0, [["Count Apples", "wrong", 1]]],
+    ["2026-02-02", undefined, 0, [["Count Apples", "hints", 2]]],
+    ["2026-02-05", undefined, 0, [["Count Apples", "right", 0]]],
   ]);
 });
 
@@ -513,4 +520,157 @@ test("loading reads only what is switched on and reads changed files again", asy
   app.reads.length = 0;
   const none = await load(app, () => ({ enabled: false }));
   assert.deepEqual([none.domains, app.reads], [[], []]);
+});
+
+/** The tea shop with mistake notes, read on 3 March 2026. */
+const noted = (later, extra, options = {}) =>
+  domainOf(
+    buildMap(
+      input({
+        items: [notedShop(later, extra)],
+        review: REVIEW,
+        today: "2026-03-03",
+        ...options,
+      }),
+    ),
+    "system-design",
+  );
+const named = ({ mistakes }, name) =>
+  mistakes.find(({ subject }) => subject.name === name);
+
+test("a mistake note is shown as written, and older rounds as before", () => {
+  const domain = noted();
+  assert.deepEqual(domain.issues, []);
+  const hours = named(domain, "Opening hours").missed[0].mistake;
+  assert.equal(hours.did, NOTE.You);
+  assert.equal(hours.note.right, NOTE.Right);
+  assert.equal(hours.note.gap, NOTE.Gap);
+  assert.deepEqual(hours.key, { text: NOTE.Remember, from: "note" });
+  assert.equal(
+    hours.scene,
+    "You run a tea shop. It is noon. Ten guests wait at the door.",
+  );
+  const order = named(domain, "Queue order").missed[0].mistake;
+  assert.equal(order.did, "1 of 2 fixed checks met", "no note was written");
+  assert.equal(order.note.gap, undefined);
+  const cup = named(domain, "Cup size");
+  assert.equal(cup.missed[0].mistake.note, undefined);
+  assert.equal(cup.missed[0].mistake.key.from, "reflection");
+  assert.equal(cup.state, null);
+});
+
+test("an open mistake says when it is asked again", () => {
+  const states = (later, extra, options) => {
+    const domain = noted(later, extra, options);
+    return ["Opening hours", "Queue order", "Cup size"].map(
+      (name) => named(domain, name).state,
+    );
+  };
+  const first = { redo: null };
+  assert.deepEqual(states(), [{ redo: "2026-03-05" }, first, null]);
+  assert.deepEqual(states([WRONG_REDO]), [{ redo: "2026-03-08" }, first, null]);
+  assert.deepEqual(states([WRONG_REDO, RIGHT_REDO]), [null, first, null]);
+  // The normal round comes first when it is due now or a day after the redo.
+  for (const next_review of ["2026-03-03", "2026-03-06"])
+    assert.deepEqual(states([], { next_review }), [first, first, null]);
+  assert.deepEqual(states([], { next_review: "2026-03-07" })[0], {
+    redo: "2026-03-05",
+  });
+  // Nothing is asked again in an archived block or without the redo setting.
+  const unknown = [null, null, null];
+  assert.deepEqual(states([], { status: "archived" }), unknown);
+  assert.deepEqual(states([], {}, { review: { enabled: true } }), unknown);
+  assert.deepEqual(
+    states([], {}, { review: { ...REVIEW, enabled: false } }),
+    unknown,
+  );
+});
+
+test("redos are results of their point, but not rounds", () => {
+  const domain = noted([WRONG_REDO, RIGHT_REDO]);
+  assert.deepEqual(domain.issues, []);
+  const [shop] = domain.groups;
+  assert.deepEqual(shop.info, ["2 rounds", "3 of 3 points asked"]);
+  const hours = named(domain, "Opening hours");
+  assert.equal(hours.again, false);
+  assert.deepEqual(
+    hours.history.map(({ round, redo, outcome }) => [round, redo, outcome]),
+    [
+      [2, undefined, "wrong"],
+      [undefined, true, "wrong"],
+      [undefined, true, "right"],
+    ],
+  );
+  assert.equal(
+    hours.missed[0].record,
+    "Learning/Practice/Review/Items/sdb-tea-shop.md#2026-03-05 · Redo opening-hours",
+  );
+  assert.equal(
+    hours.missed[0].mistake.scene,
+    "You open a second tea shop. It has no door yet.",
+  );
+  assert.deepEqual(
+    timelineOf(shop).map(({ round, redo, events }) => [
+      round ?? redo,
+      ...events.map(({ mistake, times }) => `${mistake.subject.name} ${times}`),
+    ]),
+    [
+      [1, "Cup size 1"],
+      [2, "Opening hours 1", "Queue order 1"],
+      [true, "Opening hours 2"],
+      [true, "Opening hours 0"],
+    ],
+  );
+});
+
+test("a redo and a round on the same day keep their order", () => {
+  const later = [
+    RIGHT_REDO,
+    round("2026-03-08", 3, "Passed", {
+      points: "- weak `opening-hours`: Forgot them.",
+      mistakes: mistakeNote("opening-hours", "wrong", "first next time", NOTE),
+    }),
+  ];
+  const domain = noted(later);
+  const hours = named(domain, "Opening hours");
+  assert.equal(hours.again, true);
+  assert.deepEqual(hours.state, { redo: null }, "every point was wrong");
+  assert.equal(timelineOf(domain.groups[0]).length, 4);
+});
+
+test("learner text that looks like a note or a redo stays text", () => {
+  const domain = block({
+    points: "- weak `cup-size`: Took the biggest cup.",
+    reflection: [
+      "#### Mistakes",
+      "##### `cup-size` · wrong · redo 2026-03-05",
+      "- You: nothing",
+      "### 2026-03-02 · Redo cup-size",
+      "It went well.",
+    ].join("\n"),
+  });
+  assert.deepEqual(domain.issues, []);
+  const [{ missed, history }] = domain.mistakes;
+  assert.equal(history.length, 1);
+  assert.equal(missed[0].mistake.note, undefined);
+  assert.match(missed[0].mistake.key.text, /You: nothing/);
+});
+
+test("notes and redos that cannot be read are reported", () => {
+  const points = "- weak `cup-size`: Took the biggest cup.";
+  assert.deepEqual(
+    reasons(block({ points, mistakes: "##### cup-size\n\n- You: a cup" })),
+    ["2026-03-01 · Round 1 has a mistake note that cannot be read."],
+  );
+  const other = redo("2026-03-05", "opening-hours", "Right", {
+    redo: "- mastered `cup-size`: 2 of 2 fixed checks met",
+  });
+  assert.deepEqual(reasons(noted([other])), [
+    "2026-03-05 · Redo opening-hours has a point that cannot be read.",
+    "2026-03-05 · Redo opening-hours has no readable points.",
+  ]);
+  const empty = redo("2026-03-05", "opening-hours", "Right");
+  assert.deepEqual(reasons(noted([empty])), [
+    "2026-03-05 · Redo opening-hours has no Redo result section.",
+  ]);
 });
