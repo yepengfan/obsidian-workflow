@@ -113,7 +113,7 @@ New practice only: a scheduled review stays neutral, so it never names the probl
 
 A block's name names a technique, and naming a technique before or during the attempt is substantive help. So the result stays private unless the learner chooses triage: tell the learner only how many core gaps there are.
 
-- **Two or more core gaps, at least one of them `not_enrolled`.** Offer triage of the `not_enrolled` core blocks before the problem. Explain that triage names the blocks the problem needs, so this attempt will then not meet `no_substantive_help` and is reviewed the next day. Let the learner choose:
+- **Two or more core gaps, at least one of them `not_enrolled`.** Offer triage of the `not_enrolled` core blocks before the problem. Explain that triage names the blocks the problem needs, so this attempt will then not meet `no_substantive_help` and is retried as **Schedule** in `Learning/Practice/Review/AGENTS.md` says. Let the learner choose:
   - **Triage.** Triage each core block whose gap is `not_enrolled`, one at a time, following **Triage** in `.agents/skills/sd-blocks/SKILL.md`, after loading SD Blocks with `practice` and domain `sd-blocks` for its points and pass criteria. The learner chooses, for each block, to be taught first with a primer or tested now with a placement review. Then return to this problem. If any block was triaged, judge `no_substantive_help` not met, citing the triage.
   - **Start now.** Name no block, and start the problem.
 - **Otherwise**, with fewer than two core gaps or only `last_failed` ones, start the problem without naming any block.
