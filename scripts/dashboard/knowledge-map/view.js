@@ -1,11 +1,13 @@
 // Knowledge Map page. model.js reads the records; this file only shows them.
 const SYMBOLS = {
+  open: '<circle cx="6" cy="6" r="3.4"></circle>',
   wrong: '<path d="M3 3l6 6M9 3l-6 6"/>',
   partial: '<path d="M2.5 6h7"/>',
   hints: '<path d="M4 4.3a2 2 0 1 1 2.8 1.9c-.6.3-.8.6-.8 1.1M6 9.8v.01"/>',
   right: '<path d="M2.5 6.3l2.3 2.3 4.7-5"/>',
 };
 const OUTCOME_LABELS = {
+  open: "Not finished",
   wrong: "Wrong",
   partial: "Partly right",
   hints: "With hints",
@@ -41,7 +43,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
     domain: null,
     topic: null, // group id
     tab: "timeline", // timeline | points
-    mistake: null, // { topic, subject, record }
+    mistake: null, // { topic, subject, order }
     hidden: [], // outcomes filtered out of Mistakes
     scroll: 0,
     back: [], // scroll position and focus of the screens below this one
@@ -53,7 +55,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
   if (!map.domains.some(({ id }) => id === place.domain)) {
     const first =
       place.view === "mistakes" &&
-      map.domains.find(({ groups }) => groups.some(({ again }) => again));
+      map.domains.find(({ groups }) => groups.some(({ waiting }) => waiting));
     place.domain = (first || map.domains[0]).id;
   }
   const domain = () => map.domains.find(({ id }) => id === place.domain);
@@ -143,6 +145,17 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
   /** An open mistake that is not asked again, because its item is archived. */
   const archivedLabel = (parent) =>
     el(parent, "span", "archived", "km-archived");
+  /** An attempt that was not finished leaves its whole item due. */
+  const stillDue = (parent) =>
+    el(parent, "span", "still due", "km-again km-open");
+  /** What happens next with a mistake; nothing when it is only recorded. */
+  function stateOf(parent, entry, outcome) {
+    if (entry.due) stillDue(parent);
+    else if (entry.again) comingUp(parent, outcome, entry.state);
+    else if (entry.archived) archivedLabel(parent);
+  }
+  const attempt = ({ redo, unfinished, round }) =>
+    redo ? "Redo" : unfinished ? "Not finished" : `Round ${round}`;
   const muted = (parent, text) => el(parent, "span", text, "km-muted");
   const joined = (parts) => parts.filter(Boolean).join(" · ");
   function choices(parent, cls, label, options, selected, action) {
@@ -162,14 +175,16 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
   /** "right 2 of 3"; its tooltip names every round behind the numbers. */
   function score(parent, point) {
     const { words } = domain();
-    const right = point.results.filter((result) => !isMistake(result)).length;
+    const right = point.results.filter(
+      (result) => result.alone || !isMistake(result),
+    ).length;
     muted(parent, `${words.right} ${right} of ${point.results.length}`).title =
       point.results
         .map((result) =>
           joined([
             result.subject.label,
             date(result.date),
-            result.redo ? "Redo" : `Round ${result.round}`,
+            result.unfinished ? "" : attempt(result),
             result.word,
           ]),
         )
@@ -188,7 +203,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
       mistake: {
         topic: group.id,
         subject: entry.subject.id,
-        record: result.record,
+        order: result.order,
       },
     });
   const openTopic = (group) => open({ topic: group.id, tab: "timeline" });
@@ -198,23 +213,23 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
     group.points
       .filter((point) => point.results.some(isMistake))
       .map((point) => {
-        const open = group.mistakes.filter(
-          (entry) => entry.again && entry.points.includes(point),
+        const entries = group.mistakes.filter(({ points }) =>
+          points.includes(point),
         );
+        const open = entries.filter(({ again }) => again);
         return {
           point,
           outcome: worst(point.results),
           missed: point.results.filter(isMistake).length,
+          due: entries.some(({ due }) => due),
           again: open.length > 0,
-          archived: group.mistakes.some(
-            (entry) => entry.archived && entry.points.includes(point),
-          ),
+          archived: entries.some(({ archived }) => archived),
           state: open[0]?.state,
         };
       })
       .sort(
         (a, b) =>
-          b.again - a.again ||
+          (b.again || b.due) - (a.again || a.due) ||
           severity(b.outcome) - severity(a.outcome) ||
           b.missed - a.missed,
       );
@@ -238,15 +253,15 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
         0,
         missed.length > CARD_ROWS ? CARD_ROWS - 1 : CARD_ROWS,
       );
-      for (const { point, outcome, again, state, archived } of rows) {
+      for (const { point, outcome, due, again, state, archived } of rows) {
         const row = el(card, "span", "", "km-row");
         symbol(row, outcome);
-        if (state) {
+        if (due || state) {
           // The state moves below a long name, so neither is cut.
           const both = el(row, "span", "", "km-both");
           el(both, "span", point.name);
-          const note = comingUp(both, outcome, state);
-          if (!state.redo) {
+          const note = due ? stillDue(both) : comingUp(both, outcome, state);
+          if (!due && !state.redo) {
             note.title = note.textContent;
             note.textContent = "asked first";
           }
@@ -284,7 +299,12 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
       }
     }
     if (!groups.length)
-      el(root, "p", "No rounds are recorded yet.", "mdash-empty");
+      el(
+        root,
+        "p",
+        words.empty ?? "No rounds are recorded yet.",
+        "mdash-empty",
+      );
     if (domain().notes.length)
       el(root, "p", joined(domain().notes), "km-notes");
   }
@@ -343,8 +363,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
         const line = el(node, "span", "", "km-line");
         el(line, "b", entry.subject.name);
         pill(line, entry.outcome);
-        if (entry.again) comingUp(line, entry.outcome, entry.state);
-        else if (entry.archived) archivedLabel(line);
+        stateOf(line, entry, entry.outcome);
         muted(
           line,
           joined([
@@ -375,12 +394,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
       const head = el(item, "div", "", "km-day");
       el(head, "b", date(entry.date));
       const detail = muted(head, "");
-      if (entry.record)
-        link(
-          detail,
-          entry.record,
-          entry.redo ? "Redo" : `Round ${entry.round}`,
-        );
+      if (entry.record) link(detail, entry.record, attempt(entry));
       // A redo is about one point, so there are no others to count.
       if (entry.right && !entry.redo)
         el(
@@ -394,7 +408,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
           ? button(
               item,
               "km-entry",
-              `event ${result.record} ${subject.id}`,
+              `event ${subject.id} ${result.order}`,
               () => openMistake(group, mistake, result),
             )
           : el(item, "div", "", "km-entry");
@@ -462,10 +476,10 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
   // ── One mistake ──
   function renderMistake(group, entry) {
     const index = entry.missed.findIndex(
-      ({ record }) => record === place.mistake.record,
+      ({ order }) => order === place.mistake.order,
     );
     const result = entry.missed[Math.max(index, 0)];
-    const { scene, did, key, note: written } = result.mistake;
+    const { scene, did, key, notes = [] } = result.mistake;
     const { subject } = entry;
     heading(subject.name, place.topic ? group.title : "Mistakes");
     const under = el(root, "div", "", "km-under km-line");
@@ -480,20 +494,18 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
         result.redo ? "Redo" : "",
       ]),
     );
-    if (written) {
-      const corrected = entry.history
-        .slice(entry.history.indexOf(result))
-        .find((later) => !isMistake(later));
-      if (corrected)
-        el(
-          under,
-          "span",
-          `✓ corrected on ${date(corrected.date)}`,
-          "km-again km-right",
-        );
-      else if (entry.archived) archivedLabel(under);
-      else comingUp(under, result.outcome, entry.state);
-    }
+    const corrected = entry.history
+      .slice(entry.history.indexOf(result))
+      .find((later) => !isMistake(later));
+    if (notes.length && corrected)
+      el(
+        under,
+        "span",
+        `✓ corrected on ${date(corrected.date)}`,
+        "km-again km-right",
+      );
+    else if (notes.length || (entry.due && !corrected))
+      stateOf(under, entry, result.outcome);
     el(
       root,
       "p",
@@ -512,18 +524,25 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
         );
       }
     };
-    note(result.outcome, [
-      ["What you did", did, "km-clamp"],
-      ...(written?.gap ? [["The gap", written.gap]] : []),
-    ]);
-    note("right", [
-      ...(written?.right ? [["What is right", written.right]] : []),
-      [
-        key?.from === "reflection" ? "Remember, in your words" : "Remember",
-        key?.text,
-        key?.from === "note" ? "km-keep" : "",
-      ],
-    ]);
+    // The first note is also the line in the lists; a round can have several.
+    const [written, ...others] = notes;
+    for (const part of [
+      { ...written, you: did, remember: key?.text },
+      ...others,
+    ]) {
+      note(result.outcome, [
+        ["What you did", part.you, "km-clamp"],
+        ...(part.gap ? [["The gap", part.gap]] : []),
+      ]);
+      note("right", [
+        ...(part.right ? [["What is right", part.right]] : []),
+        [
+          key?.from === "reflection" ? "Remember, in your words" : "Remember",
+          part.remember,
+          key?.from === "note" ? "km-keep" : "",
+        ],
+      ]);
+    }
     const foot = el(root, "div", "", "km-foot");
     link(foot, result.record, "Open full record ↗");
     if (entry.missed.length < 2) return;
@@ -531,7 +550,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
     const step = (text, label, to) => {
       const target = entry.missed[to];
       const node = button(pager, "", label, () =>
-        update({ mistake: { ...place.mistake, record: target.record } }),
+        update({ mistake: { ...place.mistake, order: target.order } }),
       );
       node.textContent = text;
       node.setAttribute("aria-label", label);

@@ -3,6 +3,8 @@
 const HEADINGS = {
   submission: "Submission",
   criteria: "Pass criteria",
+  dives: "Deep dives",
+  cores: "Core blocks",
   points: "Points",
   redo: "Redo result",
   mistakes: "Mistakes",
@@ -26,10 +28,22 @@ const redo = (date, id, result, sections) =>
     sections,
   );
 
-/** A mistake note. `next` is "redo 2026-03-05" or "first next time". */
+/** One attempt that was not finished as the practice server writes it. */
+const unfinished = (date, sections) =>
+  entry(
+    `${date} · Not finished`,
+    "**Not finished** · stage and next review unchanged",
+    sections,
+  );
+
+/**
+ * A mistake note. In SD Blocks `next` is "redo 2026-03-05" or "first next
+ * time"; the other kinds of practice leave it out, and a note about something
+ * without a result has no `state` either.
+ */
 const mistakeNote = (id, state, next, lines = {}) =>
   [
-    `##### \`${id}\` · ${state} · ${next}`,
+    ["#####", [`\`${id}\``, state, next].filter(Boolean).join(" · ")].join(" "),
     "",
     ...Object.entries(lines).map(([name, text]) => `- ${name}: ${text}`),
   ].join("\n");
@@ -49,9 +63,14 @@ function entry(heading, result, sections = {}) {
   ].join("\n");
 }
 
-/** A review item. `rounds` are its rounds and redos in time order. */
-function item(id, domain, title, rounds, extra = {}) {
-  const redos = rounds.filter((text) => /^### .* · Redo /.test(text)).length;
+/** A review item. `entries` are its rounds, redos and attempts in time order. */
+function item(id, domain, title, entries, extra = {}) {
+  const ids = (heading) => {
+    const { length } = entries.filter((text) => heading.test(text));
+    return length ? Array.from({ length }, String) : undefined;
+  };
+  const redo_ids = ids(/^### .* · Redo /);
+  const unfinished_ids = ids(/^### .* · Not finished\n/);
   return {
     path: `Learning/Practice/Review/Items/${id}.md`,
     name: id,
@@ -59,11 +78,15 @@ function item(id, domain, title, rounds, extra = {}) {
       id,
       domain,
       title,
-      review_count: rounds.length - redos,
-      ...(redos && { redo_ids: Array.from({ length: redos }, String) }),
+      review_count:
+        entries.length -
+        (redo_ids?.length ?? 0) -
+        (unfinished_ids?.length ?? 0),
+      ...(redo_ids && { redo_ids }),
+      ...(unfinished_ids && { unfinished_ids }),
       ...extra,
     },
-    text: [`# ${title}`, "", "## Attempts", "", ...rounds].join("\n"),
+    text: [`# ${title}`, "", "## Attempts", "", ...entries].join("\n"),
   };
 }
 
@@ -129,6 +152,131 @@ const WRONG_REDO = redo("2026-03-05", "opening-hours", "Wrong", {
 const RIGHT_REDO = redo("2026-03-08", "opening-hours", "Right", {
   redo: "- mastered `opening-hours`: 2 of 2 fixed checks met",
 });
+/** The four lines of a note whose line to remember is `remember`. */
+const lines = (remember) => ({
+  You: `Did not think of this: ${remember}`,
+  Right: `This is right: ${remember}`,
+  Gap: `This was missing: ${remember}`,
+  Remember: remember,
+});
+const ALONE = "- Met `no_substantive_help`: No help";
+const HELPED = "- Recorded `no_substantive_help`: One hint";
+/**
+ * Problems whose mistakes are only recorded: solved with a hint and two notes,
+ * not solved on the last attempt, and solved alone with a note.
+ */
+const workers = (later = [], extra = {}) =>
+  item(
+    "lc-9011",
+    "algorithm",
+    "LC 9011 - Earliest Free Worker",
+    [
+      round("2026-04-01", 1, "Passed"),
+      round("2026-04-14", 2, "Passed", {
+        criteria: `${HELPED}\n- Met \`tests_pass\`: 52 of 52 tests`,
+        mistakes: [
+          mistakeNote(
+            "free-workers-first",
+            "",
+            "",
+            lines("Update who is free before you choose."),
+          ),
+          mistakeNote(
+            "search-again",
+            "",
+            "",
+            lines("Use a heap for the smallest."),
+          ),
+        ].join("\n\n"),
+      }),
+      ...later,
+    ],
+    {
+      prompt: "Give each job to a free worker. Jobs arrive in order.",
+      ...extra,
+    },
+  );
+const STOPPED_TRAM = unfinished("2026-04-14", {
+  criteria: `${ALONE}\n- Not met \`tests_pass\`: Stopped after 30 minutes`,
+  mistakes: mistakeNote("sum-again", "", "", lines("Keep the sum.")),
+});
+const tram = (later = [], extra = {}) =>
+  item(
+    "lc-9012",
+    "algorithm",
+    "LC 9012 - Longest Tram Ride",
+    [round("2026-04-02", 1, "Passed"), STOPPED_TRAM, ...later],
+    { status: "active", ...extra },
+  );
+const lamps = (later = []) =>
+  item("lc-9013", "algorithm", "LC 9013 - Street Lamps", [
+    round("2026-04-13", 1, "Passed", {
+      criteria: ALONE,
+      mistakes: mistakeNote(
+        "last-gap",
+        "",
+        "",
+        lines("Check what is left over when the loop ends."),
+      ),
+    }),
+    ...later,
+  ]);
+/** A full design with an old round, a finished one and the given later ones. */
+const museum = (later = [], extra = {}) =>
+  item(
+    "museum-audio-guide",
+    "system-design",
+    "Museum Audio Guide",
+    [
+      round("2026-04-10", 1, "Needs work", {
+        "Deep Dives": "- mastered `many-visitors`: Served copies from a cache",
+      }),
+      round("2026-04-14", 2, "Passed", {
+        criteria: `${HELPED}\n- Recorded \`core_blocks_partial\`: One is weak`,
+        dives: [
+          "- partial `correct-a-recording`: Replaced the file in place",
+          "- mastered `many-visitors`: Served copies from a cache",
+        ].join("\n"),
+        cores: "- weak `offline-copies`: Streams every stop",
+        mistakes: [
+          mistakeNote(
+            "correct-a-recording",
+            "partly right",
+            "",
+            lines("Never change a stored file."),
+          ),
+          mistakeNote(
+            "offline-copies",
+            "wrong",
+            "",
+            lines("Load it while there is a signal."),
+          ),
+          mistakeNote("api", "", "", lines("Name who calls it.")),
+        ].join("\n\n"),
+        submission: "Canvas: [[museum.excalidraw]]",
+      }),
+      ...later,
+    ],
+    {
+      status: "active",
+      prompt: "Design an audio guide for a museum without a signal. Go.",
+      ...extra,
+    },
+  );
+const STOPPED_MUSEUM = unfinished("2026-04-20", {
+  criteria: `${ALONE}\n- Not met \`all_steps_done\`: Stopped at the API`,
+  dives: "- mastered `correct-a-recording`: Gave the new file a new name",
+  cores: "- partial `offline-copies`: No way to see that a copy is old",
+  mistakes: [
+    mistakeNote(
+      "offline-copies",
+      "partly right",
+      "",
+      lines("A copy must know that it is old."),
+    ),
+    mistakeNote("data-flow", "", "", lines("Follow one request.")),
+  ].join("\n\n"),
+});
 /** The redo setting of the practice-review module. */
 const REVIEW = {
   enabled: true,
@@ -154,6 +302,11 @@ const SWITCHES = {
     enabled: true,
     module: "system-design",
     source: "sd-blocks",
+  },
+  "full-designs": {
+    enabled: true,
+    module: "system-design",
+    source: "system-design",
   },
   algorithm: { enabled: true, module: "algorithm", source: "algorithm" },
 };
@@ -294,6 +447,18 @@ function fakeApp(list = [...items(), ...notes()]) {
   return app;
 }
 
+/** The input for the problems and the design whose mistakes are recorded. */
+const recorded = (records = [workers(), tram(), lamps(), museum()]) =>
+  input({
+    items: records,
+    notes: [
+      BLOCKS,
+      pattern("Two Heaps", "Heaps", [9011]),
+      pattern("Sliding Window", "Ranges", [9012]),
+      pattern("Sweep from the Left", "Ranges", [9013]),
+    ],
+  });
+
 /** A module's properties: every module is on, except the given ones. */
 const modules =
   (off = [], domains = SWITCHES) =>
@@ -304,6 +469,8 @@ module.exports = {
   NOTE,
   REVIEW,
   RIGHT_REDO,
+  STOPPED_MUSEUM,
+  STOPPED_TRAM,
   WRONG_REDO,
   SWITCHES,
   archive,
@@ -312,11 +479,18 @@ module.exports = {
   input,
   item,
   items,
+  lamps,
+  lines,
   mistakeNote,
   modules,
+  museum,
   notedShop,
   notes,
   pattern,
+  recorded,
   redo,
   round,
+  tram,
+  unfinished,
+  workers,
 };
