@@ -140,6 +140,9 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
           : "asked first next time",
       `km-again km-${outcome}`,
     );
+  /** An open mistake that is not asked again, because its item is archived. */
+  const archivedLabel = (parent) =>
+    el(parent, "span", "archived", "km-archived");
   const muted = (parent, text) => el(parent, "span", text, "km-muted");
   const joined = (parts) => parts.filter(Boolean).join(" · ");
   function choices(parent, cls, label, options, selected, action) {
@@ -203,6 +206,9 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
           outcome: worst(point.results),
           missed: point.results.filter(isMistake).length,
           again: open.length > 0,
+          archived: group.mistakes.some(
+            (entry) => entry.archived && entry.points.includes(point),
+          ),
           state: open[0]?.state,
         };
       })
@@ -232,7 +238,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
         0,
         missed.length > CARD_ROWS ? CARD_ROWS - 1 : CARD_ROWS,
       );
-      for (const { point, outcome, again, state } of rows) {
+      for (const { point, outcome, again, state, archived } of rows) {
         const row = el(card, "span", "", "km-row");
         symbol(row, outcome);
         if (state) {
@@ -247,6 +253,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
         } else {
           el(row, "span", point.name, "km-name").title = point.name;
           if (again) comingUp(row, outcome);
+          else if (archived) archivedLabel(row);
         }
         score(row, point);
       }
@@ -337,6 +344,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
         el(line, "b", entry.subject.name);
         pill(line, entry.outcome);
         if (entry.again) comingUp(line, entry.outcome, entry.state);
+        else if (entry.archived) archivedLabel(line);
         muted(
           line,
           joined([
@@ -483,6 +491,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
           `✓ corrected on ${date(corrected.date)}`,
           "km-again km-right",
         );
+      else if (entry.archived) archivedLabel(under);
       else comingUp(under, result.outcome, entry.state);
     }
     el(

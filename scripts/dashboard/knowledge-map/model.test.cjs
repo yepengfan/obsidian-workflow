@@ -7,6 +7,7 @@ const {
   RIGHT_REDO,
   SWITCHES,
   WRONG_REDO,
+  archive,
   blocks,
   fakeApp,
   input,
@@ -183,6 +184,67 @@ test("coming up again follows the latest result only", () => {
   assert.equal(mistake(map, "algorithm", "Stack Plates").again, true);
   // A topic with something coming up again is listed first.
   assert.equal(domainOf(map, "algorithm").groups[0].title, "Sorting");
+});
+
+test("an open mistake of an archived item is not coming up again", () => {
+  const before = buildMap(input());
+  const map = buildMap(
+    input({ items: archive("sdb-tea-shop", "lc-9001", "lc-9002") }),
+  );
+  const flags = (id, name) => {
+    const { again, archived } = mistake(map, id, name);
+    return { again, archived };
+  };
+  const shelved = { again: false, archived: true };
+  assert.deepEqual(flags("system-design", "Queue order"), shelved);
+  assert.deepEqual(flags("algorithm", "Stack Plates"), shelved);
+  // Corrected mistakes need no label.
+  const corrected = { again: false, archived: false };
+  assert.deepEqual(flags("system-design", "Opening hours"), corrected);
+  assert.deepEqual(flags("algorithm", "Count Apples"), corrected);
+  // The mistakes still count; only what is coming up changes.
+  assert.deepEqual(map.totals, { ...before.totals, again: 0 });
+  for (const [index, domain] of map.domains.entries()) {
+    const old = before.domains[index];
+    assert.equal(domain.mistakes.length, old.mistakes.length);
+    for (const group of domain.groups)
+      assert.deepEqual(
+        timelineOf(group).map(({ date, events }) => [date, events.length]),
+        timelineOf(groupOf(before, domain.id, group.title)).map(
+          ({ date, events }) => [date, events.length],
+        ),
+      );
+  }
+});
+
+test("archived blocks and problems come after what is coming up again", () => {
+  const bakery = item("sdb-bakery", "sd-blocks", "Bakery", [
+    round("2026-03-02", 1, "Passed", {
+      points: "- partial `price-list`: No price for one loaf.",
+    }),
+  ]);
+  const order = (list, id) =>
+    domainOf(buildMap(input({ items: list })), id).groups.map(
+      ({ title }) => title,
+    );
+  const swap = (list) =>
+    list.map((record) => (record.name === bakery.name ? bakery : record));
+  // More mistakes come first, as long as both blocks are in review.
+  assert.deepEqual(order(swap(items()), "system-design"), [
+    "Tea Shop",
+    "Bakery",
+  ]);
+  assert.deepEqual(order(swap(archive("sdb-tea-shop")), "system-design"), [
+    "Bakery",
+    "Tea Shop",
+  ]);
+  const fold = item("lc-9003", "algorithm", "LC 9003 - Fold Napkins", [
+    round("2026-02-04", 1, "Failed"),
+  ]);
+  assert.deepEqual(
+    order([...archive("lc-9002").slice(0, -1), fold], "algorithm"),
+    ["Counting", "Sorting"],
+  );
 });
 
 test("a problem without a pattern note stays visible and is reported", () => {

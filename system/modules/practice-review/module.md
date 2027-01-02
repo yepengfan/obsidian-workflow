@@ -45,11 +45,12 @@ schedule:
     step_back: 0
     retry_days: 3
   archive_after_final: true
+redo: {after_days: 3, minutes: 5, domains: [sd-blocks]}
 shared_criteria:
   - id: no_substantive_help
     rule: The learner proposed every mechanism, approach and answer direction. Neutral interviewer probes, such as asking why or what happens next, are not help. A hint, a named technique, a corrected approach or a revealed answer is.
   - id: within_time_limit
-    rule: The attempt reached its completion point within the module's time limit. Overtime work may continue to the end, but the attempt does not pass.
+    rule: The attempt reached its completion point within the module's time limit. Overtime work may continue to the end, but the attempt does not pass, unless the module only records this criterion.
 tags: [system/module]
 ---
 
@@ -72,19 +73,20 @@ Connect the Obsidian workspace MCP server to your agent client. It is deployed f
 ## Quick Start
 
 1. Run `/practice` and choose Algorithm, System Design or SD Blocks.
-2. Complete that domain's overdue and due items in date order. Each attempt ends with one closing message: results, what to fix, the best solution when it applies, and what will be saved. One click on its card saves everything and starts the next item. Without the card, reply `save`, then `next`.
+2. Complete that domain's overdue and due items in date order. Each attempt ends with one closing message: results, what to fix or remember, the best solution when it applies, and what will be saved. One click on its card saves everything and starts the next item. Without the card, reply `save`, then `next`.
 3. After the last due review, practice stops. When nothing was due at the start, it goes straight to a new problem in the domain's normal workflow. Algorithm practice uses `algo-solve` to request a new problem number or title.
 
 Register a problem directly with `/practice-review-add algorithm 1071`. View the queue with `/practice-review-today`. Algorithm review prompts include direct LeetCode links; solve independently on the site and return with code, actual time and the judge's verdict.
 
 ## Configuration
 
-This file owns `consumers`, the global `schedule` and `shared_criteria`.
+This file owns `consumers`, the global `schedule`, `redo` and `shared_criteria`.
 
 - `schedule` holds the settings every module follows: `intervals` are the waits in days of stages 1 to 5, `on_fail.step_back` is how many stages a fail costs, `on_fail.retry_days` is the longest wait before a retry, and `archive_after_final` archives an item that finishes the last stage. **Schedule** in the review rules says how they apply.
-- Each module declares `pass_criteria` in its own `module.md`: shared criteria by id, plus its own with an `id` and a `rule`. `shared_criteria` defines the criteria every module means the same way.
-- `placement_interval` lets a module place a familiar item directly. The item's first attempt, recorded as a placement, moves it on a pass to the stage that waits that interval instead of stage 1; it must be one of `schedule.intervals`. A failed placement is an ordinary fail. Only modules that declare it can record placements.
-- Judge every ended attempt, including first attempts, unless the module specifies an ungraded checkpoint. When only System Design core coverage is missing, offer a WIP checkpoint without registering a grade or changing the schedule. An SD Blocks round with a selected point not assessed is not graded either. The agent judges each criterion with its evidence, except one that **Judging an attempt** in the review rules leaves to the server; the MCP server checks that every declared criterion was judged and computes the result: an attempt passes only when every criterion is met.
+- `redo` is optional. In the modules listed in `domains`, a wrong point comes back alone after `after_days` days, for about `minutes` minutes, and no longer fails the whole round. Without it, every module works as it did before, and saved notes stay readable. **Redos and mistake notes** in the review rules says how it applies.
+- Each module declares `pass_criteria` in its own `module.md`: shared criteria by id, plus its own with an `id` and a `rule`. `shared_criteria` defines the criteria every module means the same way. `recorded_only` in the same `module.md` lists criteria that are judged and recorded but never fail an attempt. It has an effect only while the module has redos.
+- `placement_interval` lets a module place a familiar item directly. The item's first attempt, recorded as a placement, moves it on a pass without a wrong point to the stage that waits that interval instead of stage 1; it must be one of `schedule.intervals`. A failed placement is an ordinary fail. Only modules that declare it can record placements.
+- Judge every ended attempt, including first attempts, unless the module specifies an ungraded checkpoint. When only System Design core coverage is missing, offer a WIP checkpoint without registering a grade or changing the schedule. An SD Blocks round with a selected point not assessed is not graded either. The agent judges each criterion with its evidence, except one that **Judging an attempt** in the review rules leaves to the server; the MCP server checks that every declared criterion was judged and computes the result: an attempt passes only when every criterion is met, apart from those in `recorded_only`.
 
 A module can be reviewed only when all five hold: this module is enabled, its `consumers` entry is enabled, its own module is enabled, its entry and pass criteria are valid, and the MCP server has imported its workflow. The `practice` tool reports the failed condition for each unavailable module. See [[Learning/Practice/Review/AGENTS|Practice review rules]] for practice and review handoffs.
 

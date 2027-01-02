@@ -359,6 +359,7 @@ function readRecord({ path, name, frontmatter, text }) {
     prompt: String(frontmatter.prompt ?? ""),
     domain: frontmatter.domain ?? null,
     active: frontmatter.status === "active",
+    archived: frontmatter.status === "archived",
     nextReview: dateKey(frontmatter.next_review),
     // The missed points that the server will ask again, by point.
     open: new Map(
@@ -503,7 +504,12 @@ function readSystemDesign({ records, notes, redoing, today }) {
           order: round.order,
           word,
           outcome,
-          subject: { id: point.id, name: point.name, label: "" },
+          subject: {
+            id: point.id,
+            name: point.name,
+            label: "",
+            archived: record.archived,
+          },
           record: recordLink(record, round),
         };
         point.results.push(result);
@@ -595,6 +601,7 @@ function readProblem(record) {
     id: record.path,
     name: title?.[2] ?? record.title,
     label: title?.[1] ?? "",
+    archived: record.archived,
   };
   const results = [];
   for (const round of record.rounds) {
@@ -787,7 +794,9 @@ function mistakesOf(points) {
     .map(({ subject, points, results }) => {
       const sorted = [...results].sort(byTime);
       const missed = sorted.filter(isMistake).reverse();
-      const again = isMistake(sorted.at(-1));
+      const open = isMistake(sorted.at(-1));
+      // Nothing asks an archived item again.
+      const again = open && !subject.archived;
       return {
         subject,
         points,
@@ -795,6 +804,7 @@ function mistakesOf(points) {
         missed,
         outcome: worst(missed),
         again,
+        archived: open && !again,
         // When it is asked again, if the record says so.
         state: (again && missed[0].mistake.state) || null,
       };

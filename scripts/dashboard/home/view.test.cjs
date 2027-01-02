@@ -8,7 +8,12 @@ const {
   weeklyCounts,
 } = require("./view.js");
 const { memory } = require("../knowledge-map/model.js");
-const { fakeApp, modules, notes } = require("../knowledge-map/fixtures.cjs");
+const {
+  archive,
+  fakeApp,
+  modules,
+  notes,
+} = require("../knowledge-map/fixtures.cjs");
 test("review counts validate dates, distinguish unscheduled items and retain archived history", () => {
   const items = [
     { status: "active", next_review: null, review_count: 0 },
@@ -225,6 +230,18 @@ test("the Knowledge Map card shows the totals and opens the page at the right ta
     "Learning/Practice/Knowledge Map.md",
     "Learning/Practice/Knowledge Map.md",
   ]);
+});
+test("the Knowledge Map card does not count archived items as coming up again", async (t) => {
+  const footer = async (...archived) => {
+    const app = fakeApp([...archive(...archived), ...notes()]);
+    const all = await renderHome(t, { app, getModule: modules() });
+    const texts = all.map(({ textContent }) => textContent);
+    assert.equal(texts[texts.indexOf("Partly right") - 1], "1");
+    return texts.find((text) => /coming up again|Mistakes and map/.test(text));
+  };
+  assert.equal(await footer(), "2 coming up again →");
+  assert.equal(await footer("sdb-tea-shop"), "1 coming up again →");
+  assert.equal(await footer("sdb-tea-shop", "lc-9002"), "Mistakes and map →");
 });
 test("the Knowledge Map card follows the switches", async (t) => {
   const texts = async (off, records) => {

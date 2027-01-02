@@ -9,12 +9,14 @@ const {
   RIGHT_REDO,
   SWITCHES,
   WRONG_REDO,
+  archive,
   fakeApp,
   item,
   items,
   modules,
   notedShop,
   notes,
+  pattern,
   round,
 } = require("./fixtures.cjs");
 
@@ -376,6 +378,67 @@ test("a corrected mistake names the day, also in the timeline", async () => {
     .find((el) => el.attributes["aria-label"] === "Older")
     .listeners.click({});
   assert.equal(under(), `Wrong Tea Shop · 2 Mar${YEAR} ${corrected}`);
+});
+
+test("an archived block says so wherever a mistake would come up again", async () => {
+  const page = await openNoted([], { status: "archived" });
+  const waiting = /coming up again|redo on|asked first/;
+  const labels = () =>
+    page.byClass("km-archived").map(({ textContent }) => textContent);
+  const all = ["archived", "archived", "archived"];
+  assert.deepEqual(labels(), all);
+  assert.doesNotMatch(page.text(), waiting);
+  assert.match(
+    page.button("Opening hours").textContent,
+    new RegExp(
+      `^Opening hours Wrong archived 2 Mar${YEAR} Put the hours on the door\\.$`,
+    ),
+  );
+  page.press("Opening hours");
+  assert.equal(
+    page.byClass("km-under")[0].textContent,
+    `Wrong Tea Shop · 2 Mar${YEAR} archived`,
+  );
+  assert.match(page.text(), /The gap Guests cannot know/);
+  page.press("‹ Mistakes");
+  page.press("Map");
+  assert.deepEqual(labels(), all);
+  assert.doesNotMatch(page.text(), waiting);
+  assert.match(
+    page.byClass("km-row").at(-1).textContent,
+    /^Queue order archived right 0 of 1$/,
+  );
+  page.press("Tea Shop");
+  assert.equal(page.byClass("km-timeline")[0].children.length, 2);
+});
+
+test("an archived problem is labelled, but its pattern can still come up", async () => {
+  const records = (...extra) => [
+    ...archive("lc-9002"),
+    ...notes().filter(({ name }) => name !== "Largest First"),
+    pattern("Largest First", "Sorting", [9002, 9004]),
+    ...extra,
+  ];
+  const row = (page) =>
+    page
+      .byClass("km-row")
+      .find(({ textContent }) => textContent.startsWith("Largest First"));
+  const place = { domain: "algorithm" };
+  const alone = await openPage({ app: fakeApp(records()), place });
+  assert.match(row(alone).textContent, /^Largest First archived alone 1 of 2$/);
+  alone.press("Mistakes");
+  assert.match(
+    alone.button("Stack Plates").textContent,
+    /^Stack Plates With hints archived LC 9002/,
+  );
+  const other = item("lc-9004", "algorithm", "LC 9004 - Sort Cups", [
+    round("2026-02-07", 1, "Failed"),
+  ]);
+  const both = await openPage({ app: fakeApp(records(other)), place });
+  assert.match(
+    row(both).textContent,
+    /^Largest First coming up again alone 1 of 3$/,
+  );
 });
 
 test("without the redo setting a noted mistake is only coming up again", async () => {

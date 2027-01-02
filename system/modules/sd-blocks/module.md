@@ -22,13 +22,14 @@ pass_criteria:
   - no_substantive_help
   - within_time_limit
   - id: points_answered
-    rule: Every point examined in this review was answered fully, on the canvas or in the follow-up questions. A partial or weak answer to any examined point is not met. In a round with fixed checks the server decides this instead, and it is also met when exactly one point is partial and all the others, at least one, are mastered.
+    rule: Every point examined in this review was answered fully, on the canvas or in the follow-up questions. A partial or weak answer to any examined point is not met. In a round with fixed checks the server decides this instead, and it is also met when exactly one point is partial and all the others, at least one, are mastered. While wrong points come back as redos, the server always decides it, and it is met unless every point is wrong or the round was a primer.
+recorded_only: [no_substantive_help, within_time_limit]
 tags: [system/module]
 ---
 
 ## Overview
 
-Spaced review of the system design building blocks: the Core Concepts, Design Patterns, Key Technologies and Advanced Topics articles under `Learning/Practice/System-Design/`. Each article is one block and one review item. A review is a short scenario drawn on a canvas, followed by up to two questions, that examines two or three of the block's points. The aim is fluent command of each block, so it can be combined in full problems.
+Spaced review of the system design building blocks: the Core Concepts, Design Patterns, Key Technologies and Advanced Topics articles under `Learning/Practice/System-Design/`. Each article is one block and one review item. A review is a short scenario drawn on a canvas, followed by up to two questions, that examines two or three of the block's points. A single wrong point comes back after 3 days as a 5-minute redo. The aim is fluent command of each block, so it can be combined in full problems.
 
 Coach messages, learner explanations and reflections, and new note content use English. Shared language and clarification rules live in `Learning/Practice/Review/AGENTS.md`.
 
@@ -91,9 +92,11 @@ checks: none
 ## Reviews
 
 - **Triage.** A block without a review item is triaged first. The learner chooses how to start it: **Teach me first** runs a primer, and **Test me now** runs a placement review.
-- **Primer.** Teaches the block's points one at a time: explain the point, say what the drawing means, demonstrate one full example with nothing hidden, ask a question on new values, then have the learner restate it. Headings in the chat mark where each point, its question and the drawing check start. It ends with a short drawing check on a new scenario. A primer stopped before that check saves nothing, and a later one teaches the rest. Like every ended attempt, a finished primer is judged; its guidance fails `no_substantive_help`, so the item starts at stage 0 and is reviewed the next day. The learner sees it as `📘 LEARNED`, not as a fail.
-- **Placement.** An ordinary review recorded with `placement: true` on the item's first attempt. Passing it starts the item at the stage that waits `placement_interval` days (14), instead of stage 1. Failing it is an ordinary fail.
+- **Primer.** Teaches the block's points one at a time: explain the point, say what the drawing means, demonstrate one full example with nothing hidden, ask a question on new values, then have the learner restate it. Headings in the chat mark where each point, its question and the drawing check start. It ends with a short drawing check on a new scenario. A primer stopped before that check saves nothing, and a later one teaches the rest. Like every ended attempt, a finished primer is judged; it never passes, so the item starts at stage 0 and is reviewed the next day. The learner sees it as `📘 LEARNED`, not as a fail.
+- **Placement.** An ordinary review recorded with `placement: true` on the item's first attempt. Passing it without a wrong point starts the item at the stage that waits `placement_interval` days (14), instead of stage 1. Failing it is an ordinary fail.
 - **System Design signals.** A System Design round that answers a block `partial` or `weak` brings the block's review forward to the next day, and reactivates it when it was archived. The item keeps its stage.
+- **Judging.** With `redo` in the practice-review module, a round fails only when every examined point is wrong. Otherwise the block moves up, a wrong point gets a redo, and a partly right one is asked first in the next round. Each missed point gets a short mistake note. Help makes its point at most partly right, and overtime is only recorded: that is what `recorded_only` sets. A block is not archived while a point is wrong. Without `redo`, every criterion can fail the round.
+- **Redo.** One wrong point with a new small scenario, about 5 minutes. It changes neither stage nor next review. When the normal round is close, the point is asked first there instead.
 - **Review.** A 20-minute scenario drawn on a fresh canvas, then up to two follow-up questions. Fixed checks decide the points that have them, by the `points_answered` rule above. Each review examines two or three points, taken in the **Asking order** of `Learning/Practice/Review/AGENTS.md`. One closing message gives the results, the best solution with a drawing or code, and what will be saved. When a selected point was not assessed, the round is not graded and the best solution is not shown.
 
 ## Quick Start

@@ -41,6 +41,7 @@ Shows every practiced knowledge point by topic, with what went wrong first: a ma
 ### Reading the page
 
 - **Coming up again**: the latest result of the point, or of the problem, is not correct. If that result has a mistake note, the page says when instead: **redo on** a date, or **asked first next time** when the point has no redo of its own or the normal round comes first.
+- **archived**: the latest result is not correct, but the block or problem is archived, so nothing asks it again. It is not counted as coming up again, and its topic is listed after those with something coming up.
 - **2nd time**: the same point was missed again. It does not say that it was the same error.
 - **What you did**, **The gap**, **What is right** and **Remember** come from the `#### Mistakes` note of the result.
 - Without a note, **Remember** is still always quoted from the record: the reflection, else the "next time" advice in the feedback that fits the point, else the first useful sentence of the evidence. Nothing is added or reworded, and a missing text is shown as missing.

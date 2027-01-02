@@ -332,6 +332,10 @@
   font-size: 10px;
   background: var(--background-secondary);
 }
+/* Obsidian colours every second header cell with this, over the rule above. */
+.practice-review-dashboard thead {
+  --table-column-alt-background: var(--background-secondary);
+}
 .practice-review-dashboard :is(th, td) {
   border: 0;
   border-bottom: 1px solid var(--background-modifier-border);
