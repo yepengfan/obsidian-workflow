@@ -5,7 +5,7 @@ type: knowledge
 status: active
 enabled: true
 created: 2026-11-11
-updated: 2027-01-02
+updated: 2027-01-03
 depends_on: [dashboard]
 requires:
   plugins: [dataview]
@@ -85,8 +85,9 @@ This file owns `consumers`, the global `schedule`, `redo` and `shared_criteria`.
 - `schedule` holds the settings every module follows: `intervals` are the waits in days of stages 1 to 5, `on_fail.step_back` is how many stages a fail costs, `on_fail.retry_days` is the longest wait before a retry, and `archive_after_final` archives an item that finishes the last stage. **Schedule** in the review rules says how they apply.
 - `redo` is optional. In the modules listed in `domains`, a wrong point comes back alone after `after_days` days, for about `minutes` minutes, and no longer fails the whole round. Without it, every module works as it did before, and saved notes stay readable. **Redos and mistake notes** in the review rules says how it applies.
 - Each module declares `pass_criteria` in its own `module.md`: shared criteria by id, plus its own with an `id` and a `rule`. `shared_criteria` defines the criteria every module means the same way. `recorded_only` in the same `module.md` lists criteria that are judged and recorded but never fail an attempt. It has an effect only while the module has redos.
+- `finished_by` in a module's own `module.md` names the one criterion that decides whether an attempt is finished. All others are then only recorded, and an attempt that does not meet it changes neither stage nor date. Algorithm and System Design have it. It does not go together with `redo` or `recorded_only`. **Finished or not finished** in the review rules says how it applies.
 - `placement_interval` lets a module place a familiar item directly. The item's first attempt, recorded as a placement, moves it on a pass without a wrong point to the stage that waits that interval instead of stage 1; it must be one of `schedule.intervals`. A failed placement is an ordinary fail. Only modules that declare it can record placements.
-- Judge every ended attempt, including first attempts, unless the module specifies an ungraded checkpoint. When only System Design core coverage is missing, offer a WIP checkpoint without registering a grade or changing the schedule. An SD Blocks round with a selected point not assessed is not graded either. The agent judges each criterion with its evidence, except one that **Judging an attempt** in the review rules leaves to the server; the MCP server checks that every declared criterion was judged and computes the result: an attempt passes only when every criterion is met, apart from those in `recorded_only`.
+- Judge every ended attempt, including first attempts. Only an SD Blocks round with a selected point not assessed is not graded. The agent judges each criterion with its evidence, except one that **Judging an attempt** in the review rules leaves to the server; the MCP server checks that every declared criterion was judged and computes the result: an attempt passes only when every criterion is met, apart from those that are only recorded.
 
 A module can be reviewed only when all five hold: this module is enabled, its `consumers` entry is enabled, its own module is enabled, its entry and pass criteria are valid, and the MCP server has imported its workflow. The `practice` tool reports the failed condition for each unavailable module. See [[Learning/Practice/Review/AGENTS|Practice review rules]] for practice and review handoffs.
 

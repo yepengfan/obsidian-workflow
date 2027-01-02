@@ -5,7 +5,7 @@ type: knowledge
 status: active
 enabled: true
 created: 2026-11-28
-updated: 2027-01-02
+updated: 2027-01-03
 depends_on: [dashboard, practice-review, system-design]
 requires:
   plugins: [dataview, excalidraw]
@@ -94,7 +94,7 @@ checks: none
 - **Triage.** A block without a review item is triaged first. The learner chooses how to start it: **Teach me first** runs a primer, and **Test me now** runs a placement review.
 - **Primer.** Teaches the block's points one at a time: explain the point, say what the drawing means, demonstrate one full example with nothing hidden, ask a question on new values, then have the learner restate it. Headings in the chat mark where each point, its question and the drawing check start. It ends with a short drawing check on a new scenario. A primer stopped before that check saves nothing, and a later one teaches the rest. Like every ended attempt, a finished primer is judged; it never passes, so the item starts at stage 0 and is reviewed the next day. The learner sees it as `📘 LEARNED`, not as a fail.
 - **Placement.** An ordinary review recorded with `placement: true` on the item's first attempt. Passing it without a wrong point starts the item at the stage that waits `placement_interval` days (14), instead of stage 1. Failing it is an ordinary fail.
-- **System Design signals.** A System Design round that answers a block `partial` or `weak` brings the block's review forward to the next day, and reactivates it when it was archived. The item keeps its stage.
+- **System Design.** A full design never changes a block's review, also when it answers the block `partial` or `weak`. That mistake is a note in the design's own record.
 - **Judging.** With `redo` in the practice-review module, a round fails only when every examined point is wrong. Otherwise the block moves up, a wrong point gets a redo, and a partly right one is asked first in the next round. Each missed point gets a short mistake note. Help makes its point at most partly right, and overtime is only recorded: that is what `recorded_only` sets. A block is not archived while a point is wrong. Without `redo`, every criterion can fail the round.
 - **Redo.** One wrong point with a new small scenario, about 5 minutes. It changes neither stage nor next review. When the normal round is close, the point is asked first there instead.
 - **Review.** A 20-minute scenario drawn on a fresh canvas, then up to two follow-up questions. Fixed checks decide the points that have them, by the `points_answered` rule above. Each review examines two or three points, taken in the **Asking order** of `Learning/Practice/Review/AGENTS.md`. One closing message gives the results, the best solution with a drawing or code, and what will be saved. When a selected point was not assessed, the round is not graded and the best solution is not shown.

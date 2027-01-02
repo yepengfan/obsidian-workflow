@@ -24,12 +24,12 @@ A client may hide text written before a tool call or a choice popup in the same 
 
 `/practice` selects a domain and completes its due reviews. When none are due, it starts a new problem. Use the client's choices when available and honor a domain already supplied in the request or current conversation. The entry has no practice/Review mode menu.
 
-Call `practice_reviews` for the selected domain and use its `overdue` and `today` items, ordered by next review date and stable ID. Start the first item directly, and give the review order in the same final reply. A ready entry of `redos` takes its place among them by date, as **Redos and mistake notes** says. Each review uses its domain’s attempt format, then the **Closing message**. After the save report, a reply of `next` refreshes the queue and starts the next due item. After a card save, go on as **Closeout card** describes. A paused or unsaved attempt stays on the current item. `upcoming` and `unstarted` items are outside this due-review sequence.
+Call `practice_reviews` for the selected domain and use its `overdue` and `today` items, ordered by next review date and stable ID. Start the first item directly, and give the review order in the same final reply. A ready entry of `redos` takes its place among them by date, as **Redos and mistake notes** says. Each review uses its domain’s attempt format, then the **Closing message**. After the save report, a reply of `next` refreshes the queue and starts the next due item. After a card save, go on as **Closeout card** describes. A paused or unsaved attempt stays on the current item. One saved as not finished leaves its item due. Do not start it again in this sitting unless the learner asks: go on with the next due item instead. `upcoming` and `unstarted` items are outside this due-review sequence.
 
 Reviews and new practice never run into each other:
 
 - **Nothing was due at the start**, no review and no redo: enter the selected domain's workflow for a new problem. Without a topic, ask for a new problem or interview question through that workflow's topic-input step; do not reuse the last reviewed topic or automatically restore an unrelated WIP session.
-- **After the last due review**: say in the save report, or in one line after a card save, that the domain's due reviews are done, and stop. When the learner named a new problem in the original request, offer it by name and wait.
+- **After the last due review**: say in the save report, or in one line after a card save, that the domain's due reviews are done, and stop. When one is still not finished, say that the other due reviews are done and name it, such as `Longest Tram Ride is not solved yet, so it stays due.` When the learner named a new problem in the original request, offer it by name and wait.
 - **After new practice**: stop, without starting a review. Blocks triaged in the sysd-solve **Pre-problem check** still return to the problem the learner chose, after a reply of `next` or a card save.
 
 Honor an explicit request to continue, pause, stop or change direction. The domain workflow owns initialization, guidance, assessment and domain-specific saving.
@@ -41,8 +41,8 @@ Direct `/practice-review-today [id]` retains its queue listing or selected-item 
 ## Entries and records
 
 - `Items/<id>.md` is the private source of truth for a review object. Keep its `id` stable across attempts. The note stores its prompt, post-attempt focus, and the history of attempts and reflections. When the original submission already has a vault note, link to it instead of copying it.
-- Date fields use the vault machine's local calendar. `review_count` counts ended attempts, passed or failed. `stage` runs from 0, never passed, to the number of `schedule.intervals`. `last_review` and `next_review` are null until the first attempt is recorded. `last_result` (`passed` or `failed`) and `unmet_criteria` describe the latest attempt. A redo is not an attempt here: it changes none of these fields, only `redo_ids` and `open_points`.
-- Use the MCP tools for writes to `review_count`, `stage`, `last_review`, `next_review`, `last_result`, `unmet_criteria`, `open_points`, `redo_ids`, `status`, and `archived_on`. Listing or opening a prompt leaves the dates alone. Archived items stay in history and are omitted from the queue.
+- Date fields use the vault machine's local calendar. `review_count` counts rounds, passed or failed. `stage` runs from 0, never passed, to the number of `schedule.intervals`. `last_review` and `next_review` are null until the first attempt is recorded. `last_result` (`passed` or `failed`) and `unmet_criteria` describe the latest round. A redo is not a round: it changes none of these fields, only `redo_ids` and `open_points`. An attempt that was not finished is not a round either: it changes only `unfinished_ids` and `unfinished_on`, and gives a new item its first `next_review`.
+- Use the MCP tools for writes to `review_count`, `stage`, `last_review`, `next_review`, `last_result`, `unmet_criteria`, `open_points`, `redo_ids`, `unfinished_ids`, `unfinished_on`, `status`, and `archived_on`. Listing or opening a prompt leaves the dates alone. Archived items stay in history and are omitted from the queue.
 - Practice an archived item again by setting `status: active` and `next_review` to the desired due date in its note. It keeps its stage, so passing that review archives it again.
 - An archived item refuses new records. Before finishing an attempt at a problem that already has an item, read it with `practice_review`. The tool fails with the error `review_archived` for an item that is not active; treat that error, or any returned item whose `status` is not `active`, as archived. Do not call `practice_finish_round` for it: report that the attempt is judged but not scheduled, and keep the other confirmed saves. Review items are not writable through MCP note tools, so reactivation is a local edit of the note. Once the learner has reactivated the item, record the attempt with its original ID and completion date.
 - Keep the approved submission and notes factual. Save a reflection in the learner's own words; when they gave none, omit `reflection` and never invent one. A paused or ongoing session can resume in chat. Record the attempt only after the learner confirms its closing message.
@@ -58,14 +58,15 @@ This is the one rule every module follows; modules cannot change it. Its setting
 | Pass at the last stage, directly after a failed round | Stay at the last stage and wait its interval once more; the next pass archives |
 | Pass at the last stage while a point is still wrong, in a module with redos | Stay at the last stage and wait its interval once more; a pass that leaves no point wrong archives |
 | Fail | Keep the stage (`on_fail.step_back: 0`) and retry after `on_fail.retry_days: 3`, but never later than the stage's interval; stage 0 uses the first interval |
+| Not finished | Keep the stage and the next review, so the item is still due. A new item is due from that day on |
 
-So a retry is the next day at stages 0 and 1, and after 3 days from stage 2 on.
+So a retry after a fail is the next day at stages 0 and 1, and after 3 days from stage 2 on.
 
 Early attempts count like on-time ones. A pause is not recorded and leaves the schedule unchanged; resume the same session and attempt ID. Repeating an `attempt_id` does not record it again.
 
 ## Judging an attempt
 
-Judge every ended attempt, including the first attempt at a new problem, except when the module calls for an ungraded checkpoint. In System Design, if missing core coverage alone prevents a pass, send no closing message and follow the neutral WIP checkpoint offer at the start of sysd-solve Phase 2 without registering a grade or changing the schedule. An SD Blocks round with a selected point not assessed is closed as `⏸ NOT GRADED`. Each module declares `pass_criteria` in its own `module.md`, referring to `shared_criteria` here by id or adding its own with a rule. Judge every criterion of the module, once each, with the evidence for the judgment. Do not decide pass or fail: the MCP server checks that every criterion was judged and passes the attempt only when all are met, apart from those a module with redos only records. The closing message shows the expected result. In an SD Blocks round where a point has fixed checks, judge those checks as **Fixed checks** in `.agents/skills/sd-blocks/SKILL.md` says, and leave the results of those points and the criterion `points_answered` to the server. Below, such a round is a **round with checks**. **Redos and mistake notes** says what differs in a module with redos.
+Judge every ended attempt, including the first attempt at a new problem. An SD Blocks round with a selected point not assessed is closed as `⏸ NOT GRADED`. Each module declares `pass_criteria` in its own `module.md`, referring to `shared_criteria` here by id or adding its own with a rule. Judge every criterion of the module, once each, with the evidence for the judgment. Do not decide the result: the MCP server checks that every criterion was judged and passes the attempt only when all are met, apart from those that are only recorded. The closing message shows the expected result. In an SD Blocks round where a point has fixed checks, judge those checks as **Fixed checks** in `.agents/skills/sd-blocks/SKILL.md` says, and leave the results of those points and the criterion `points_answered` to the server. Below, such a round is a **round with checks**. **Finished or not finished** says what decides in Algorithm and System Design, and **Redos and mistake notes** what differs in a module with redos.
 
 - `no_substantive_help` means the same in every module: the learner proposed every mechanism, approach and answer direction. Neutral interviewer probes are not help; a hint, a named technique, a corrected approach or a revealed answer is.
 - `within_time_limit` uses the module's `time_limit`. Work may continue past it to finish, but the attempt does not pass, unless the module only records this criterion.
@@ -74,9 +75,23 @@ A module with a `placement_interval` can record an item's first attempt as a pla
 
 An active item is overdue when its next date is earlier than today. An item is due today when its next date equals today. Items awaiting their first recorded attempt have a separate list.
 
+## Finished or not finished
+
+In Algorithm and System Design one criterion decides, the one `practice` returns in `finished_by`: `tests_pass` or `all_steps_done`.
+
+| That criterion | Result | Item |
+| --- | --- | --- |
+| Met | `✅ PASS` | Moves up as **Schedule** says |
+| Not met | `⏸ NOT FINISHED`, neither a pass nor a fail | Still due, with its stage and date unchanged |
+
+- **Other criteria** are marked `recorded_only`. Judge them as strictly, with evidence, but help, overtime and weak or unreached core blocks never stop a pass.
+- **Mistakes** are only recorded, as **Mistake notes**. There are no redos here: never say that a single mistake comes back.
+- **Pause or stop.** A pause ends nothing: judge nothing, send no closing message, and go on later with the same attempt ID. A stop before the criterion is met ends the attempt as not finished. When it is unclear which one the learner means, ask.
+- **Saving** an attempt that was not finished is optional. Once saved it is over and cannot change: the next one starts fresh, with a new attempt ID.
+
 ## Redos and mistake notes
 
-This section holds only while `practice` returns `redo` for the module, and then goes before the rest of this file. Today that is SD Blocks. Algorithm and System Design have no redos, and nothing here applies to them.
+This section holds only while `practice` returns `redo` for the module, and then goes before the rest of this file. Today that is SD Blocks. For Algorithm and System Design, only **Mistake notes in Algorithm and System Design** holds.
 
 Each examined point has one of three results. Use these words with the learner; the tools and records keep the stored ones.
 
@@ -109,6 +124,17 @@ Write one note for each wrong or partly right point and send them as `mistakes` 
 
 Each field is one line in your own words, never the wording of a check. The notes take the place of **Fix next time**, which these rounds do not have.
 
+### Mistake notes in Algorithm and System Design
+
+Write one note per mistake, with the same four fields and its own `id`, and send them as `mistakes` in `attempt`:
+
+| Domain | What gets a note | `id` |
+| --- | --- | --- |
+| Algorithm | A wrong pattern or tool, a bug, a missed edge case, or a solution slower than needed. Not a typo or an optional refinement | A short slug you choose, such as `free-workers-first` |
+| System Design | Each deep dive and core block answered `partial` or `weak`, and a gap in a step | The id of the deep dive or core block, or the step: `requirements`, `core-entities`, `api`, `data-flow`, `high-level-design` or `deep-dives` |
+
+After an attempt that was not finished, `right` names the one missing idea, never the full solution. Send **Fix next time** lines only when there are no notes, never both.
+
 ### Redos
 
 - A redo asks one wrong point again, with a new small scenario. It is not a round: the block's stage and next review stay as they are. Right closes the point, partly right leaves it for the next round, and wrong again brings another redo after 3 days.
@@ -122,7 +148,7 @@ Each field is one line in your own words, never the wording of a check. The note
 
 ## Closing message
 
-When a graded attempt or a redo ends, or an SD Blocks round ends that cannot be graded, show the closing message once and end the turn. Never open a choice tool in that turn. The message is both the feedback and the save preview: send no separate debrief, reflection question or second preview.
+When a graded attempt or a redo ends, or an SD Blocks round ends that cannot be graded, show the closing message once and end the turn. An attempt that was not finished counts as a graded attempt here and below. Never open a choice tool in that turn. The message is both the feedback and the save preview: send no separate debrief, reflection question or second preview.
 
 Use one of two flows, never both at once:
 
@@ -131,34 +157,35 @@ Use one of two flows, never both at once:
 
 Parts, in this order:
 
-1. **Heading**: result, title and next review date (or that a pass archives the item), worked out from **Schedule** and the item's `stage` and `last_result`. It is the expected result; the server decides. For a redo, see **Headings**.
-2. **Results table**: one row per item, `✅ Mastered`, `⚠️ Partial` or `❌ Weak`. Say what the learner showed only for partial or weak. The domain skill names the rows. In a round with checks the server gives the results and lists every check of every examined point with yes or no and its evidence, so add no note to a point with checks. In a module with redos the words are `✅ Right`, `➖ Partly right` and `❌ Wrong`, and below the table each missed point has its mistake note: the line to remember in bold, the gap, the learner's answer, what is right, and then `redo on <date>` or `asked first next time`, or neither when the pass archives the block.
-3. **Criteria** on one line, such as `No help ✅ · Time ✅ 18/20 min`. Give a reason only for an unmet one. In a round with checks the server writes the one for the points, and one partial point can pass. In a module with redos, leave out the one for the points, and show one that is only recorded without a ❌, such as `Time 23/20 min, only recorded`.
+1. **Heading**: result, title and next review date (or that a pass archives the item), worked out from **Schedule** and the item's `stage` and `last_result`. It is the expected result; the server decides. After an attempt that was not finished, give the unchanged date, such as `still due since 2026-11-11`, and `Stage and date stay as they are` on the next line; for a new item, `due from today until it is solved`. For a redo, see **Headings**.
+2. **Results table**: one row per item, `✅ Mastered`, `⚠️ Partial` or `❌ Weak`. Say what the learner showed only for partial or weak. The domain skill names the rows. In a round with checks the server gives the results and lists every check of every examined point with yes or no and its evidence, so add no note to a point with checks. In a module with redos the words are `✅ Right`, `➖ Partly right` and `❌ Wrong`, and below the table each missed point has its mistake note: the line to remember in bold, the gap, the learner's answer, what is right, and then `redo on <date>` or `asked first next time`, or neither when the pass archives the block. In Algorithm and System Design, a row with a mistake note has only its result, and the note stands below the table in the same form, after the row's name and without a date. A note without a row, such as every Algorithm note, stands under **Fix next time**.
+3. **Criteria** on one line, such as `No help ✅ · Time ✅ 18/20 min`. Give a reason only for an unmet one. In a round with checks the server writes the one for the points, and one partial point can pass. In a module with redos, leave out the one for the points. Show an unmet one that is only recorded without a ❌, such as `Time 23/20 min, only recorded`.
 4. **⚠️ Fix next time**: one short line per gap, saying what to do differently, without repeating the table. Leave it out when there are no gaps, and always in a module with redos.
 5. **💡 Best solution**: only when **When to show the best solution** says so.
 6. **💭 Your reflection**: only when the learner gave one, word for word in a code block that it cannot close.
 7. **📝 To save**: one line naming everything that will be written, and whether each card or item is new or updated.
 8. **Replies**: one last line with the short replies that apply, from **Replies** below.
 
-For example, in a review without checks and with more items due:
+For example, after an Algorithm problem solved with a hint:
 
 ```markdown
-### ❌ FAIL · Dealing with Contention · next review 2027-01-05
+### ✅ PASS · LC 9001 - Earliest Free Worker · next review 2026-11-28
 
-| Point | Result |
-| --- | --- |
-| Conditional writes | ✅ Mastered |
-| Retry after a lost race | ⚠️ Partial: retried the write without rereading the row |
+Recognition: two heaps, after one hint. Passed 52 of 52 tests in 38 minutes. O(n log k) time, O(k) space.
 
-No help ✅ · Time ✅ 18/20 min · All points answered ❌ one partial
+One hint, only recorded · All tests passed ✅
 
 **⚠️ Fix next time**
-- Reread the row and check the new bid against it before each retry.
+
+**Update who is free before you choose.**
+- The gap: Several workers can be free at the same time, and then the lowest number wins.
+- Your answer: Took the worker who finishes first and gave that worker the job.
+- What is right: First move every worker whose job is over back to the free ones.
 
 **💡 Best solution**
-<drawing or code, where the learner's differs, source>
+<code, where the learner's differs, source>
 
-**📝 To save**: review canvas (new), review record (updated)
+**📝 To save**: pattern card (updated), daily log (new), review record with 1 mistake note (updated)
 
 Reply `save`, `reflection` or `change`.
 ```
@@ -167,8 +194,8 @@ Reply `save`, `reflection` or `change`.
 
 The rules for the parts, headings, best solution and special cases stay the same. The card's buttons replace **Replies**, and the card itself shows what **What is saved** would report.
 
-- **Preview.** Prepare every write first, including notes that a workflow writes only after a save reply. Then call `practice_closeout_preview` with the whole round, as its description says; an archived item needs its `attempt` too, although the card does not record it. In a module with redos, every row of `message.results` in a graded round or a redo has its point's `id` and a `name` but no result, also in a round without checks. A redo is sent as `redo` instead of `attempt`. End the turn with one line that points to the card and says to reply `show result` if no card is visible. Do not repeat the result.
-- **Going on.** Set `continues` only for a graded round or a redo, when more items are due in the current due-review sequence, or a **Pre-problem check** triage still has blocks or its problem to go on to.
+- **Preview.** Prepare every write first, including notes that a workflow writes only after a save reply. Then call `practice_closeout_preview` with the whole round, as its description says; an archived item needs its `attempt` too, although the card does not record it. In a module with redos, every row of `message.results` in a graded round or a redo has its point's `id` and a `name` but no result, also in a round without checks. In Algorithm and System Design, give a row that has a mistake note the note's `id`, and leave `message.fix_next_time` empty when there are notes. A redo is sent as `redo` instead of `attempt`. End the turn with one line that points to the card and says to reply `show result` if no card is visible. Do not repeat the result.
+- **Going on.** Set `continues` only for a graded round or a redo, when more items are due in the current due-review sequence, or a **Pre-problem check** triage still has blocks or its problem to go on to. An item just closed as not finished does not count.
 - **Saving.** A preview saves nothing, so never report a save because of it. A click on the save button confirms every listed write, and the card makes them all. Workflow steps that save or record once the learner confirms belong to the text flow: call no write tool for them, and never call `practice_closeout_commit` or `practice_closeout_status`.
 - **Canvas.** To save a canvas, the card needs its snapshot receipt. When staging failed but the exact complete reviewed scene is available, use the text flow, so that the drawing is saved; a round with checks follows **Fixed checks** instead. Set `canvas_unavailable` only in the **Canvas unavailable** case.
 - **Failed call.** Correct what the error names and call again. If that is not possible, use the text flow.
@@ -178,7 +205,7 @@ The card reports a click as a chat message. Such a message never authorizes a wr
 
 | Message | What to do |
 | --- | --- |
-| Saved | Check the next review date the message gives with `practice_reviews`. When it says the item is archived, check that with `practice_review`, since the queue omits archived items. After a redo, check that the block kept its stage and next review, and that its entry in `redos` is gone, has fewer points or a later date. If the check does not match, say so and stay on this attempt. Do not repeat the result, the coverage or the best solution. If `continues` was true, go on directly, without asking for `next`: start the next due review, or in a triage its own next block or problem, although the message says "next due review". Otherwise stop as **Interactive entry** says, even when reviews are due. |
+| Saved | Check the next review date the message gives with `practice_reviews`. When it says the item is archived, check that with `practice_review`, since the queue omits archived items. After a redo, check that the block kept its stage and next review, and that its entry in `redos` is gone, has fewer points or a later date. After an attempt that was not finished, check that the stage and date are unchanged, or that a new item is due from that day, and go on with the next due item, not with this one. If the check does not match, say so and stay on this attempt. Do not repeat the result, the coverage or the best solution. If `continues` was true, go on directly, without asking for `next`: start the next due review, or in a triage its own next block or problem, although the message says "next due review". Otherwise stop as **Interactive entry** says, even when reviews are due. |
 | Dispute | Follow **Dispute a check**. |
 | Reflection or change | A change to a check is a dispute. For a reflection, ask one question from `Content/<domain>.md`; for a change, ask what to change. Wait for the answer, then call `practice_closeout_preview` again with the same attempt ID and completion date, with every check and its evidence exactly as before, and with the best solution shown if the learner has opened it. |
 | Update the preview | Reread the notes it writes. Send entries that are already saved exactly as before, correct the others, and make a new preview with the same attempt ID and completion date. |
@@ -203,23 +230,18 @@ Use the first row that applies:
 | Redo | `✅ REDO · RIGHT`, `➖ REDO · PARTLY RIGHT` or `❌ REDO · WRONG`, then how the point comes back and that the block is unchanged | Do not show it |
 | SD Blocks, a selected point not assessed | `⏸ NOT GRADED` | Do not show it |
 | Finished SD Blocks primer | `📘 LEARNED` | Show it |
-| Algorithm with an online judge, every other criterion met, verdict not reported | `⏳ PASS once Accepted` | Show it in the save report, once the save succeeds |
-| A criterion not met, other than one only recorded | `❌ FAIL` | See the next section |
+| Algorithm with an online judge, solution passed review, verdict not reported | `⏳ PASS once Accepted` | Show it in the save report, once the save succeeds |
+| Algorithm or System Design, the `finished_by` criterion not met | `⏸ NOT FINISHED` | See the next section |
+| A criterion not met, other than one only recorded | `❌ FAIL` | Show it |
 | Every other graded attempt | `✅ PASS` | Show it |
 
 A primer never passes by design, so never present it as a fail, before or after saving. Its criteria line says only that the block was taught in this session, without a ❌; the table still shows how each point of the drawing check went. The record and the schedule are those of any failed attempt.
 
 ### When to show the best solution
 
-After a `❌ FAIL`, show it when the learner finished their own answer. Otherwise hold it back, because the same problem returns within days.
+Hold it back after `⏸ NOT FINISHED`, because the same problem is still due. Show it after every other graded round, in SD Blocks also when points are weak or the learner did not know: the next review uses a new scenario.
 
-| Domain | Show | Hold back |
-| --- | --- | --- |
-| SD Blocks | Always, also when points are weak or the learner did not know: the next review uses a new scenario | Never |
-| System Design | All six steps were completed, whatever failed | The learner stopped before completing the six steps |
-| Algorithm | The learner has a correct solution and failed another criterion | The learner stopped without a correct solution |
-
-If the learner asked for and got the full solution during the attempt, also by giving up, show it in every case. Asking only to stop or finish is not such a request. When it is held back, a **Fix next time** line may name the one missing idea, but nothing in the message gives the full design or code. After `show solution`, show it in full, then give the other replies again.
+If the learner asked for and got the full solution during the attempt, also by giving up, show it in every case. Asking only to stop or finish is not such a request. When it is held back, a mistake note or **Fix next time** line may name the one missing idea, but nothing in the message gives the full design or code. After `show solution`, show it in full, then give the other replies again.
 
 What it contains:
 
@@ -236,6 +258,7 @@ These belong to the text flow.
 | --- | --- |
 | `save` | Every graded attempt and redo, unless the next row or a special case replaces it |
 | `accepted, save` and `not accepted` | Under `⏳ PASS once Accepted`, instead of `save` |
+| `finish without saving` | Under `⏸ NOT FINISHED`; write nothing and stop |
 | `show solution` | The best solution is held back |
 | `reflection` | Every graded attempt that will have a review record |
 | `change` | Every graded attempt and redo |
@@ -251,7 +274,7 @@ These belong to the text flow.
 
 - The saved record stays complete: attempt ID, paths, scenario or submission, evidence for every point and criterion, and sources. Do not show these in the message, but show them, or any file's full text, when the learner asks. For a point with fixed checks the server saves only a count, such as `2 of 3 fixed checks met`. Never put the text or evidence of a check in anything else that is saved, such as **Fix next time**, `observations`, the best solution, a mistake note or a criterion's evidence: name the gap in your own words.
 - `observations` holds **Fix next time** as shown, if the message has it, plus the best solution in full with its sources when it was shown before saving. When it was held back and not opened, save the note `Best solution not viewed` instead. Under `⏳ PASS once Accepted`, save the note `Best solution shown after saving`.
-- In the text flow, after saving, send one save report as the turn's final reply: the server's result, the next review date or archiving, and for System Design the SD Blocks reviews that `block_signals` moved. For a redo, report its result, how the point comes back, and that the block is unchanged. For a primer, report only `📘 LEARNED`, that it is saved, and the next review date. Below it, show the **Coverage tables**, or the best solution that waited for the verdict.
+- In the text flow, after saving, send one save report as the turn's final reply: the server's result and the next review date or archiving. For an attempt that was not finished, say that it is saved and that the item stays due with the same stage and date. For a redo, report its result, how the point comes back, and that the block is unchanged. For a primer, report only `📘 LEARNED`, that it is saved, and the next review date. Below it, show the **Coverage tables**, or the best solution that waited for the verdict.
 - When more reviews are due, or a **Pre-problem check** triage still has blocks or its problem to go on to, end the save report by naming what comes next and saying to reply `next`. Take the next review from the queue already read: do not refresh it, open a canvas or start the next item in that turn.
 - After a failed or partial save, stay on this attempt and report what was and was not saved, without offering `next`. Say to reply `retry`, which retries only the missing write with the original attempt ID and date.
 
@@ -289,14 +312,14 @@ The Obsidian workspace MCP server is the only implementation of scheduling, both
 
 | Tool | Use |
 | --- | --- |
-| `practice` | Check that a module can be reviewed and return the schedule rule, its workflow, time limit, pass criteria and entry instructions. `time_limits`, `pass_criteria` and `placement_intervals` are keyed by domain, also for a single-domain call: `time_limits["system-design"]`, `pass_criteria.algorithm`. So is `redo`, which names only modules with redos. Without a domain it lists every module with the reason any is unavailable. For `sd-blocks` it also returns `blocks`, every block of the map with its item. |
-| `practice_reviews` | One domain's `overdue`, `today`, `unstarted`, and `upcoming` lists, already ordered by date and stable ID. In a module with redos also `redos`, and `redo_first` on a review. |
+| `practice` | Check that a module can be reviewed and return the schedule rule, its workflow, time limit, pass criteria and entry instructions. `time_limits`, `pass_criteria` and `placement_intervals` are keyed by domain, also for a single-domain call: `time_limits["system-design"]`, `pass_criteria.algorithm`. So are `redo`, which names only modules with redos, and `finished_by`, which names the criterion that decides in Algorithm and System Design. Without a domain it lists every module with the reason any is unavailable. For `sd-blocks` it also returns `blocks`, every block of the map with its item. |
+| `practice_reviews` | One domain's `overdue`, `today`, `unstarted`, and `upcoming` lists, already ordered by date and stable ID. In a module with redos also `redos`, and `redo_first` on a review. `unfinished_on` marks a due item whose latest attempt was not finished. |
 | `practice_review` | One item's prompt, source and scheduling metadata, without its history. Read the note after the attempt when comparing past evidence. An SD Blocks item also returns its `block` with the points in **Asking order**. In a module with redos each point also has `open`: null, or its state with its `redo` date. |
 | `practice_add_review` | Register `id`, `domain`, `title`, and `prompt`, with optional `source`, `review_focus`, and `concept_ids`. An existing item is returned unchanged with `created: false`. |
-| `practice_finish_round` | Confirmed completion in every enrolled module: ensure the item exists, record the attempt and verify its schedule. Pass the System Design `progress_path` to close its session. |
+| `practice_finish_round` | Confirmed completion in every enrolled module: ensure the item exists, record the attempt and verify its schedule. In Algorithm and System Design, `finished` in the result says whether it was finished. Pass the System Design `progress_path` to close its session. |
 | `practice_finish_redo` | Record the redo of one wrong point in the text flow. |
 | `practice_closeout_preview` | Show an ended round's or redo's closing message as a card with its save buttons, as **Closeout card** describes, and return the same message as text. `appeal` names a disputed check. It writes no note. Only the card calls `practice_closeout_commit` and `practice_closeout_status`. |
-| `practice_confirm_verdict` | Prepare an Algorithm save that is otherwise ready to pass. algo-solve **Close the attempt** owns its use. It does not exist when writes are disabled. |
+| `practice_confirm_verdict` | Prepare the save of an Algorithm solution that passed review. algo-solve **Close the attempt** owns its use. It does not exist when writes are disabled. |
 | `practice_record_review` | Record one ended attempt on an existing item. |
 | `practice_block_template` | A fresh SD Blocks review canvas showing the scenario, at `Blocks/Reviews/<block>/`. With `points`, the server also fixes the examined points and their checks for the attempt; this changes no note and needs no confirmation. With `redo: true` and exactly one point, it is the canvas of a redo. |
 | `practice_block_checks` | The fixed checks of an SD Blocks attempt, once the learner has submitted the drawing. **Fixed checks** in the sd-blocks skill owns its use. It does not exist when writes are disabled. |
@@ -304,11 +327,11 @@ The Obsidian workspace MCP server is the only implementation of scheduling, both
 | `practice_design_preflight` | A System Design problem's core and supporting blocks with their SD Blocks reviews and gaps, by `problem` id or `breakdown` title. |
 | `practice_rebuild_design_profile` | Rebuild `Learning/Practice/System-Design/Profile.md` from session assessments. |
 
-An attempt has `attempt_id`, `completed_on`, the actual local day the attempt ended, and `criteria`: one `{id, met, evidence}` per criterion the module declares. Optional fields are `reflection`, `submission`, `observations`, System Design `concept_observations`, `problem` and `deep_dives`, and `placement` where the module declares a `placement_interval`. A System Design `problem` is the id of the topic's row in the Problems table of `Blocks.md`. SD Blocks attempts also require `points`: one `{id, result, evidence}` per examined point, with `result` `mastered`, `partial` or `weak`. A point with fixed checks takes `{id, checks}` instead, with one `{id, result, evidence}` per check, `result` `yes` or `no` and evidence of at most 500 characters. In a module with redos, a point may have `helped`, and the attempt `mistakes` and `primer`. System Design `deep_dives` have the first shape, one per deep dive asked, and require `problem`; they never affect the pass result. Reuse the same `attempt_id` and `completed_on` when retrying a save; a repeated `attempt_id` is recorded only once.
+An attempt has `attempt_id`, `completed_on`, the actual local day the attempt ended, and `criteria`: one `{id, met, evidence}` per criterion the module declares. Optional fields are `reflection`, `submission`, `observations`, System Design `concept_observations`, `problem` and `deep_dives`, and `placement` where the module declares a `placement_interval`. A System Design `problem` is the id of the topic's row in the Problems table of `Blocks.md`. SD Blocks attempts also require `points`: one `{id, result, evidence}` per examined point, with `result` `mastered`, `partial` or `weak`. A point with fixed checks takes `{id, checks}` instead, with one `{id, result, evidence}` per check, `result` `yes` or `no` and evidence of at most 500 characters. In a module with redos, a point may have `helped`, and the attempt `primer`. `mistakes` holds the mistake notes. System Design `deep_dives` have the first shape, one per deep dive asked, and require `problem`; they never affect the pass result. Reuse the same `attempt_id` and `completed_on` when retrying a save; a repeated `attempt_id` is recorded only once.
 
 `practice_finish_round` with a System Design `progress_path` stores `concept_observations` in a `practice-observations` YAML fence under the session's Assessment. Without that path it only registers the attempt and schedule.
 
-Each observation has `observation_id`, `concept_id`, `performance` (`mastered`, `partial`, `weak`, or `uncovered`), `summary`, and `anchor`, and an optional `block`: the id of the `Blocks.md` block it concerns. After the round is recorded, every block a learner answered `partial` or `weak` has its SD Blocks review brought forward to the next day, and an archived one is reactivated; the result lists them in `block_signals`. A block without an item, or SD Blocks being off, is reported there and changes nothing. Once any observation is tagged, the Profile groups concepts by block. Its `attempt_id` defaults to the enclosing attempt and must match it; `date` defaults to the completion date. `learner` defaults to true; interviewer-supplied answers must not be credited as learner evidence. Use the same optional `error_id` for the same error across attempts so it can be identified as repeated. Use `date` for the answer date and `evidence_order` for its known chronological position among that day's answers, including across sessions. Do not invent historical timestamps or ordering. Legacy observations without ordering use stable session-path order and their saved order within each note to break same-day ties.
+Each observation has `observation_id`, `concept_id`, `performance` (`mastered`, `partial`, `weak`, or `uncovered`), `summary`, and `anchor`, and an optional `block`: the id of the `Blocks.md` block it concerns. It never changes an SD Blocks review. Once any observation is tagged, the Profile groups concepts by block. Its `attempt_id` defaults to the enclosing attempt and must match it; `date` defaults to the completion date. `learner` defaults to true; interviewer-supplied answers must not be credited as learner evidence. Use the same optional `error_id` for the same error across attempts so it can be identified as repeated. Use `date` for the answer date and `evidence_order` for its known chronological position among that day's answers, including across sessions. Do not invent historical timestamps or ordering. Legacy observations without ordering use stable session-path order and their saved order within each note to break same-day ties.
 
 Observations are deduplicated by `observation_id`; conflicting copies fail instead of overwriting evidence. The latest dated, ordered learner answer determines the current conclusion; `uncovered` does not replace an evidenced answer. Earlier observations and contrary evidence remain available. An error is repeated only when it occurs in two distinct attempts. A failed profile rebuild preserves the existing profile; retry `practice_finish_round` with the same attempt ID and confirmed payload without advancing another round.
 
@@ -322,4 +345,4 @@ The server returns an SD Blocks item's points and a problem's `deep_dives` in th
 2. Last answered `weak`, then last answered `partial`; within each, least recently asked first.
 3. Last answered `mastered`: fewest `mastered` results first, then least recently asked.
 
-Remaining ties keep the order of the source note. Only `mastered` results count in group 3, so earlier `partial` or `weak` answers do not push an entry back. Use the order as returned; never sort or count by hand.
+Remaining ties keep the order of the source note. Only `mastered` results count in group 3, so earlier `partial` or `weak` answers do not push an entry back. An attempt that was not finished does not change the order. Use the order as returned; never sort or count by hand.

@@ -23,8 +23,8 @@ At a fresh practice entry, check enabled System Design practice for saved
 in-progress sessions before presenting the choices. Use the session catalog
 when available. In a local vault, list the direct session folders under
 `Learning/Practice/System-Design/Solutions/` and inspect their `progress.md`
-frontmatter for the exact `system-design/wip` tag and no recorded `round_completed_on` date. For an ended WIP round, offer Finish registration separately. Check the review history first, send the closing message again if its save was never confirmed, and finish with the original ID and date. If registration already succeeded, recover the session closeout without counting it twice. Planned and completed
-sessions do not qualify. Keep saved sessions separate from the due counts.
+frontmatter for the exact `system-design/wip` tag and no `round_completed_on` date. For an ended WIP round, offer Finish registration separately. Check the review history first, send the closing message again if its save was never confirmed, and finish with the original ID and date. If registration already succeeded, recover the session closeout without counting it twice. Planned, completed and
+retired sessions do not qualify. Keep saved sessions separate from the due counts.
 
 With one unfinished session, name it and ask whether to resume. With several,
 list the topic and session folder or start date, and ask which one to resume.
@@ -41,7 +41,7 @@ Call the `practice` MCP tool with the selected `domain`. It checks that the modu
 - Call `practice_reviews` with the selected `domain`. Use its `overdue` and `today` lists, ordered by `next_review` ascending and then stable ID. Start the first item without another mode or item-selection menu, and give the counts and review order briefly in the same final reply. `upcoming` and `unstarted` items are not due reviews. When the result has `redos`, its ready entries are due too: sort them in by date, and count them apart from the reviews, such as `3 reviews and 1 redo`.
 - If the learner explicitly selected a review item, call `practice_review` with its `id` to verify that it is active and belongs to the selected module. Resolve a mismatched or unknown object before starting. Review that item first, then continue with the remaining due items.
 - For each item, run the selected-item procedure in `.agents/skills/practice-review-today/SKILL.md`: neutral prompt, independent attempt, mapped workflow assessment, and the closing message. Wait for the learner's submission, and for their save, before advancing. Keep each item's own stable `attempt_id` through retries and follow-ups.
-- Show each item with its stage and date. Show a redo without a stage, as the block, the number of points and the minutes, and never say which point it asks. When the learner replies `next` to the save report, call `practice_reviews` again for this module and start its next due item. After a card save, go on as **Closeout card** in `Learning/Practice/Review/AGENTS.md` describes. A paused or unsaved attempt remains on the current item.
+- Show each item with its stage and date. Show a redo without a stage, as the block, the number of points and the minutes, and never say which point it asks. When the learner replies `next` to the save report, call `practice_reviews` again for this module and start its next due item. After a card save, go on as **Closeout card** in `Learning/Practice/Review/AGENTS.md` describes. A paused or unsaved attempt remains on the current item, and one saved as not finished is not started again in this sitting.
 - If nothing was due at the start, no review and no redo, go straight to **Start a new problem**. After the last due review, stop as **Interactive entry** in `Learning/Practice/Review/AGENTS.md` describes, offering any problem the learner named at the start. Honor an explicit request to pause, stop or change direction.
 
 ## Start a new problem
