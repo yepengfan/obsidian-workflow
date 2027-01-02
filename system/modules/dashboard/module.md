@@ -5,7 +5,7 @@ type: utility
 status: active
 enabled: true
 created: 2026-03-29
-updated: 2026-12-27
+updated: 2027-01-02
 depends_on: []
 requires:
   plugins: [dataview, homepage]
@@ -26,7 +26,7 @@ Home 是精简仪表盘与功能入口。模块卡片展示图标、真实统计
 ## 架构
 - `Home.md` 调用 `scripts/dashboard/home/view.js`，样式在同目录 `view.css`。
 - 日常：Practice Review、Task Board、Journal。
-- 学习：Learning、Books、Algorithm、System Design、Frontend。
+- 学习：Learning、Books、Algorithm、System Design、Frontend、Knowledge Map。
 - 知识与工作：Zettelkasten、Articles、Essays、Brownbag、Profile。
 - `scripts/dashboard/<module>/view.js` 承接完整内容。首页不渲染详细图表、任务编辑表单或整套书架。
 - Journal 完整仪表盘为 `Journal/Dashboard.md`，Profile 为 `Profile/Dashboard.md`，文章聚合为 `Library/Articles.md`。

@@ -7,6 +7,8 @@ const {
   taskCounts,
   weeklyCounts,
 } = require("./view.js");
+const { memory } = require("../knowledge-map/model.js");
+const { fakeApp, modules, notes } = require("../knowledge-map/fixtures.cjs");
 test("review counts validate dates, distinguish unscheduled items and retain archived history", () => {
   const items = [
     { status: "active", next_review: null, review_count: 0 },
@@ -76,12 +78,12 @@ test("weekly activity uses calendar weeks and excludes future/invalid records", 
   assert.equal(dayKey({ toISODate: () => "2024-02-29" }), "2024-02-29");
 });
 
-test("the isolated Dataview custom view renders every module and handles internal links once", async (t) => {
+/** Renders Home in the isolated scope that dv.view uses. */
+async function renderHome(t, { app, getModule, missing = [] }) {
   const fs = require("node:fs"),
     vm = require("node:vm");
   const roots = [],
-    cleanup = [],
-    opened = [];
+    cleanup = [];
   class Element {
     constructor(tag, options = {}) {
       this.tag = tag;
@@ -114,24 +116,33 @@ test("the isolated Dataview custom view renders every module and handles interna
       return el;
     },
     page(path) {
-      return path.startsWith("system/modules/") ? { enabled: true } : null;
+      const id = path.match(/^system\/modules\/(.+)\/module$/)?.[1];
+      return id ? getModule(id) : null;
     },
     pages(scope) {
-      if (scope === '"Learning/Practice/System-Design/Solutions"') return [
-        // Retired coverage checkpoints must not inflate the resumable WIP count.
-        { file: { name: "progress", tags: ["#system-design/retired"] } },
-        { file: { name: "progress", tags: ["#system-design/wip"] } },
-        { file: { name: "progress", tags: ["#system-design/wip"] }, round_completed_on: "2026-11-21" },
-      ];
+      if (scope === '"Learning/Practice/System-Design/Solutions"')
+        return [
+          // Retired coverage checkpoints must not inflate the resumable WIP count.
+          { file: { name: "progress", tags: ["#system-design/retired"] } },
+          { file: { name: "progress", tags: ["#system-design/wip"] } },
+          {
+            file: { name: "progress", tags: ["#system-design/wip"] },
+            round_completed_on: "2026-11-21",
+          },
+        ];
       return [];
     },
     view: async (name, input) => {
-      if (name === "scripts/dashboard/ui")
-        new Function(
-          "dv",
-          "input",
-          fs.readFileSync(__dirname + "/../ui/view.js", "utf8"),
-        )(dv, input);
+      const file = {
+        "scripts/dashboard/ui": "/../ui/view.js",
+        "scripts/dashboard/knowledge-map/model": "/../knowledge-map/model.js",
+      }[name];
+      // Dataview reports a view it cannot run in place and does not throw.
+      if (file && !missing.includes(name))
+        new Function("dv", "input", fs.readFileSync(__dirname + file, "utf8"))(
+          dv,
+          input,
+        );
     },
     paragraph(text) {
       roots.push(new Element("p", { text }));
@@ -142,14 +153,6 @@ test("the isolated Dataview custom view renders every module and handles interna
       },
     },
   };
-  const app = {
-    vault: { getAbstractFileByPath: (path) => ({ path }) },
-    metadataCache: { getFileCache: () => ({ headings: [] }) },
-    workspace: {
-      openLinkText: async (path) => opened.push(path),
-      trigger() {},
-    },
-  };
   t.after(() => cleanup.forEach((fn) => fn()));
   const source = fs.readFileSync(__dirname + "/view.js", "utf8");
   // dv.view uses a separate Function scope: plugin-local require is unavailable there.
@@ -157,8 +160,17 @@ test("the isolated Dataview custom view renders every module and handles interna
     "(async function(dv,input){" + source + "})(dv,input)",
     { dv, input: { app, Notice: class {} }, setTimeout, clearTimeout, Date },
   );
-  const all = roots.flatMap((r) => r.all());
-  assert.equal(all.filter((el) => el.tag === "h3").length, 13);
+  // The Knowledge Map card is filled after Home is shown.
+  await new Promise(setImmediate);
+  return roots.flatMap((r) => r.all());
+}
+const click = (link) =>
+  link.listeners.click({ preventDefault() {}, stopPropagation() {} });
+
+test("the isolated Dataview custom view renders every module and handles internal links once", async (t) => {
+  const app = fakeApp();
+  const all = await renderHome(t, { app, getModule: modules() });
+  assert.equal(all.filter((el) => el.tag === "h3").length, 14);
   assert.equal(
     all.some((el) => el.textContent.startsWith("Home could not refresh")),
     false,
@@ -179,5 +191,65 @@ test("the isolated Dataview custom view renders every module and handles interna
   });
   assert.equal(prevented, true);
   assert.equal(stopped, true);
-  assert.deepEqual(opened, ["Learning/Practice/Review/00_index.md"]);
+  assert.deepEqual(app.opened, ["Learning/Practice/Review/00_index.md"]);
+});
+
+test("the Knowledge Map card shows the totals and opens the page at the right tab", async (t) => {
+  const app = fakeApp();
+  const all = await renderHome(t, { app, getModule: modules() });
+  const card = all.find(
+    (el) =>
+      el.cls === "home-card" &&
+      el.all().some(({ textContent }) => textContent === "Knowledge Map"),
+  );
+  const texts = card.all().map(({ textContent }) => textContent);
+  const shown = ["Wrong", "Partly right", "With hints"].map((label) => [
+    texts[texts.indexOf(label) - 1],
+    label,
+  ]);
+  assert.deepEqual(shown, [
+    ["2", "Wrong"],
+    ["1", "Partly right"],
+    ["1", "With hints"],
+  ]);
+  const link = (label) =>
+    card.all().find(({ textContent }) => textContent === label);
+  await click(link("2 coming up again →"));
+  assert.equal(memory.place.view, "mistakes");
+  await click(link("Dashboard ↗"));
+  assert.equal(memory.place.view, "map");
+  assert.deepEqual(app.opened, [
+    "Learning/Practice/Knowledge Map.md",
+    "Learning/Practice/Knowledge Map.md",
+  ]);
+});
+test("the Knowledge Map card follows the switches", async (t) => {
+  const texts = async (off, records) => {
+    const app = fakeApp(records);
+    const all = await renderHome(t, { app, getModule: modules(off) });
+    return { app, all: all.map(({ textContent }) => textContent) };
+  };
+  const one = await texts(["algorithm"]);
+  assert.ok(one.all.includes("Partly right"));
+  assert.ok(!one.all.includes("With hints"), "no domain can have this outcome");
+  const none = await texts([], notes());
+  assert.ok(none.all.includes("Mistakes and map →"));
+  const off = await texts(["knowledge-map"]);
+  assert.ok(!off.all.includes("Partly right"));
+  assert.deepEqual(off.app.reads, [], "a paused module reads nothing");
+  const problems = await texts([], notes().slice(1));
+  assert.ok(problems.all.includes("1 problem in the records"));
+});
+test("a Knowledge Map that cannot load leaves the rest of Home intact", async (t) => {
+  const all = await renderHome(t, {
+    app: fakeApp(),
+    getModule: modules(),
+    missing: ["scripts/dashboard/knowledge-map/model"],
+  });
+  assert.equal(all.filter((el) => el.tag === "h3").length, 14);
+  assert.ok(
+    all.some((el) =>
+      el.textContent.startsWith("The records could not be read"),
+    ),
+  );
 });

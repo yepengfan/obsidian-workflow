@@ -5,6 +5,19 @@
 .module-dashboard .markdown-preview-sizer {
   max-width: 1000px;
 }
+/* Practice outcomes. Always pair them with a symbol or a word. */
+.mdash {
+  --outcome-wrong: #b4402b;
+  --outcome-partial: #8a6114;
+  --outcome-hints: #3b62c8;
+  --outcome-right: #40725a;
+}
+.theme-dark .mdash {
+  --outcome-wrong: #ec8571;
+  --outcome-partial: #dfab4c;
+  --outcome-hints: #8fa9ee;
+  --outcome-right: #7fc4a2;
+}
 .mdash {
   container-type: inline-size;
   font-family: var(--font-interface);
