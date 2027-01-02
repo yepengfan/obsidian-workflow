@@ -47,7 +47,7 @@ Shows every practiced knowledge point by topic, with what went wrong first: a ma
 ### Reading the page
 
 - **Coming up again**: the latest result of the point, or of the problem, is not correct. If that result has a mistake note, the page says when instead: **redo on** a date, or **asked first next time** when the point has no redo of its own or the normal round comes first.
-- **still due**: the last attempt at the problem or design was not finished. Home has no number for it.
+- **still due**: the last attempt at the problem was not finished, or the point was not right in the unfinished last attempt at its design. An unfinished design without such a point shows no label here; Practice Review says that it is due. Home has no number for it.
 - **No label**: a mistake in a solved problem or in a full design is only recorded. Nothing asks it again.
 - **archived**: the latest result is not correct or not finished, but the block, design or problem is archived, so nothing asks it again. It is not counted as coming up again, and its topic is listed after those with something coming up.
 - **2nd time**: the same point was missed again. It does not say that it was the same error.

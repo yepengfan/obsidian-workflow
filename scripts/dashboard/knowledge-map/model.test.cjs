@@ -1183,3 +1183,17 @@ test("the headings of a design are read as the server writes them, in any case",
     expected,
   );
 });
+
+test("a design stopped before any point was missed has no point still due", () => {
+  const early = unfinished("2026-04-20", {
+    criteria: "- Not met `all_steps_done`: Stopped at the API",
+  });
+  const domain = domainOf(
+    buildMap(recorded([museum([early])])),
+    "full-designs",
+  );
+  const [guide] = domain.groups;
+  assert.deepEqual(domain.issues, []);
+  assert.ok(!guide.mistakes.some(({ due }) => due));
+  assert.deepEqual(times(guide).at(-1), ["not finished", 0]);
+});
