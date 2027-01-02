@@ -17,7 +17,7 @@ test("only an active module with the domain in its redo setting has redos", () =
 test("only wrong points with a date are redos", () => {
   const open = [
     { id: "a", state: "wrong", due: "2026-03-05" },
-    { id: "b", state: "partial" },
+    { id: "b", state: "partly right" },
     { id: "c", state: "wrong" },
     { id: "d", state: "wrong", due: { toISODate: () => "2026-03-06" } },
   ];

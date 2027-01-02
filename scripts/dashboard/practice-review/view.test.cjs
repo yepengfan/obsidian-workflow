@@ -443,7 +443,7 @@ const block = (id, open_points, overrides = {}) =>
 test("a redo is a line of its own, next to the normal round of its block", () => {
   const snapshot = buildSnapshot(
     [
-      block("a", [wrong(TODAY), { id: "queue-order", state: "partial" }]),
+      block("a", [wrong(TODAY), { id: "queue-order", state: "partly right" }]),
       block("b", [wrong("2026-11-15"), wrong(TODAY, "opening-hours")]),
       block("c", [wrong("2026-11-19")]),
     ],

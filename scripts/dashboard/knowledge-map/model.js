@@ -11,7 +11,7 @@
 // subject, so a problem that belongs to several points is counted once.
 
 // The caller loads practice-review/redo.js first and passes input.redo.
-const { dateKey, redoEntry, redoSetting } =
+const { dateKey, redoDates, redoEntry, redoSetting } =
   typeof dv === "undefined"
     ? require("../practice-review/redo.js")
     : input.redo;
@@ -33,11 +33,12 @@ const worst = (results) =>
 // ── Record text ──
 
 // A round or a redo is a dated heading followed by its bold result line. Other
-// lines that look like a heading are learner text. The MCP server reads it the
-// same way.
-const ENTRY =
-  /^### ((\d{4}-\d{2}-\d{2}) · (?:Round (\d+)|第 (\d+) 轮|Redo ([a-z0-9-]+)))[ \t]*\r?\n\s*\*\*([^*\n]+)\*\* · /gmu;
-const REDO_WORDS = ["Right", "Partly right", "Wrong"];
+// lines that look like a heading are learner text. The MCP server reads them
+// the same way.
+const ROUND =
+  /^### ((\d{4}-\d{2}-\d{2}) · (?:Round (\d+)|第 (\d+) 轮))[ \t]*\r?\n\s*\*\*([^*\n]+)\*\* · /gmu;
+const REDO =
+  /^### ((\d{4}-\d{2}-\d{2}) · Redo ([a-z0-9-]+))[ \t]*\r?\n\s*\*\*(?:Right|Partly right|Wrong)\*\* · \d+ min · /gmu;
 const SECTIONS = {
   criteria: ["Pass criteria"],
   points: ["Points"],
@@ -59,21 +60,33 @@ const FREE_TEXT = ["reflection", "submission", "feedback"].flatMap(
 // Newer sections, so an older text may contain such a line by chance.
 const BEFORE_FREE_TEXT = [...SECTIONS.redo, ...SECTIONS.mistakes];
 
-/** Every round and redo in the order of the record. `redo` is the redone point. */
-function parseEntries(text) {
-  const matches = [...text.matchAll(ENTRY)].filter(
-    (match) => !match[5] || REDO_WORDS.includes(match[6].trim()),
-  );
-  return matches.map((match, index) => ({
+/**
+ * Every round and redo in the order of the record. `redo` is the redone point.
+ * `redos` is how many redos the properties name, and only the last ones are
+ * read: once an item can have redos, the server escapes learner text that looks
+ * like one, so an older one is text.
+ */
+function parseEntries(text, redos) {
+  const rounds = [...text.matchAll(ROUND)].map((match) => ({
+    start: match.index,
     heading: match[1],
     date: match[2],
-    ...(match[5]
-      ? { redo: match[5] }
-      : { round: Number(match[3] ?? match[4]) }),
-    order: index,
-    word: match[6].trim(),
-    text: text.slice(match.index, matches[index + 1]?.index ?? text.length),
+    round: Number(match[3] ?? match[4]),
+    word: match[5].trim(),
   }));
+  const redone = [...text.matchAll(REDO)].map((match) => ({
+    start: match.index,
+    heading: match[1],
+    date: match[2],
+    redo: match[3],
+  }));
+  return [...rounds, ...(redos ? redone.slice(-redos) : [])]
+    .sort((a, b) => a.start - b.start)
+    .map(({ start, ...entry }, index, entries) => ({
+      ...entry,
+      order: index,
+      text: text.slice(start, entries[index + 1]?.start ?? text.length),
+    }));
 }
 
 /** The text below one of the entry's own headings, or null when it has none. */
@@ -94,7 +107,7 @@ function plain(text) {
   return String(text ?? "")
     .replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/^#+ /gm, "")
+    .replace(/^(?:#+|\\###) /gm, "")
     .replace(/^> ?/gm, "")
     .replace(/\*\*|`/g, "")
     .replace(/\u2014/g, "-")
@@ -277,12 +290,12 @@ function sceneParagraph(text) {
 // ── Mistake notes ──
 
 const NOTE_HEADING =
-  /^##### `([a-z0-9-]+)` · (?:wrong|partly right) · (?:redo (\d{4}-\d{2}-\d{2})|first next time)\s*$/;
+  /^##### `([a-z0-9-]+)` · (?:wrong|partly right) · (?:redo \d{4}-\d{2}-\d{2}|first next time)\s*$/;
 const NOTE_LINE = /^- (You|Right|Gap|Remember): (.*\S)\s*$/;
 
 /**
  * The notes of one round or redo by point: what was answered, what is right,
- * the gap, the line to remember and the redo date. A point without a written
+ * the gap and the line to remember. A point without a written
  * note has only its heading. Rounds from before the notes have none.
  */
 function readNotes(record, entry) {
@@ -294,7 +307,7 @@ function readNotes(record, entry) {
     const heading = line.match(NOTE_HEADING);
     const text = line.match(NOTE_LINE);
     if (heading && !notes.has(heading[1])) {
-      note = { redo: heading[2] ?? null };
+      note = {};
       notes.set(heading[1], note);
     } else if (text && note) note[text[1].toLowerCase()] = plain(text[2]);
     else {
@@ -315,7 +328,8 @@ const byTime = (a, b) =>
 
 /** One review item with its history and everything about it that cannot be trusted. */
 function readRecord({ path, name, frontmatter, text }) {
-  const entries = parseEntries(text);
+  const redos = [frontmatter?.redo_ids ?? []].flat().length;
+  const entries = parseEntries(text, redos);
   const rounds = entries.filter((entry) => !entry.redo);
   const issues = [];
   const report = (reason) => issues.push({ path, name, reason });
@@ -328,6 +342,13 @@ function readRecord({ path, name, frontmatter, text }) {
     report(
       `Its properties say ${expected} ${expected === 1 ? "round" : "rounds"}, but ${rounds.length} could be read.`,
     );
+  if (entries.length - rounds.length !== redos)
+    report(
+      `Its properties name ${count(redos, "redo")}, but ${entries.length - rounds.length} could be read.`,
+    );
+  const openPoints = frontmatter.open_points ?? [];
+  const dates = redoDates(openPoints);
+  if (!dates) report("Its open points cannot be read.");
   if (rounds.some((round, index) => round.round !== index + 1))
     report("Its rounds are not numbered in order.");
   return {
@@ -339,6 +360,11 @@ function readRecord({ path, name, frontmatter, text }) {
     domain: frontmatter.domain ?? null,
     active: frontmatter.status === "active",
     nextReview: dateKey(frontmatter.next_review),
+    // The missed points that the server will ask again, by point.
+    open: new Map(
+      dates && Array.from(openPoints, (point) => [point?.id, point]),
+    ),
+    redoDates: dates ?? [],
     entries,
     rounds,
     issues,
@@ -418,22 +444,23 @@ function readPoints(record, round) {
 /**
  * Says when the open mistakes of a block are asked again: `state.redo` is the
  * date of a point's own redo, or null when the next normal round asks it first.
- * Only mistakes with a note have a state, and only while the block is practised.
+ * Only mistakes with a note have a state, and only while the block is practised
+ * and the server still lists the point as open.
  */
 function addStates(record, points, { redoing, today }) {
   if (!redoing || !record.active) return;
-  const open = points
-    .map((point) => point.results.at(-1).mistake)
-    .filter((mistake) => mistake?.note);
-  const dates = open.flatMap(({ note }) => note.redo ?? []);
-  const entry = redoEntry({
-    dates,
+  const merged = redoEntry({
+    dates: record.redoDates,
     nextReview: record.nextReview,
     today,
     minutes: redoing.minutes,
-  });
-  for (const mistake of open)
-    mistake.state = { redo: entry?.merged ? null : mistake.note.redo };
+  })?.merged;
+  for (const [id, point] of points) {
+    const { mistake } = point.results.at(-1);
+    const open = record.open.get(id);
+    if (mistake?.note && open)
+      mistake.state = { redo: merged ? null : dateKey(open.due) };
+  }
 }
 
 function readSystemDesign({ records, notes, redoing, today }) {
@@ -512,7 +539,7 @@ function readSystemDesign({ records, notes, redoing, today }) {
         };
       });
     }
-    addStates(record, [...points.values()], { redoing, today });
+    addStates(record, points, { redoing, today });
     for (const id of unknown)
       record.report(`The point ${id} is not in the block map.`);
     groups.push({

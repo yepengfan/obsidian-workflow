@@ -631,7 +631,9 @@ test("a redo and a round on the same day keep their order", () => {
       mistakes: mistakeNote("opening-hours", "wrong", "first next time", NOTE),
     }),
   ];
-  const domain = noted(later);
+  const domain = noted(later, {
+    open_points: [{ id: "opening-hours", state: "wrong" }],
+  });
   const hours = named(domain, "Opening hours");
   assert.equal(hours.again, true);
   assert.deepEqual(hours.state, { redo: null }, "every point was wrong");
@@ -654,6 +656,79 @@ test("learner text that looks like a note or a redo stays text", () => {
   assert.equal(history.length, 1);
   assert.equal(missed[0].mistake.note, undefined);
   assert.match(missed[0].mistake.key.text, /You: nothing/);
+});
+
+test("only as many redos are read as the properties name, from the newest", () => {
+  const copied = [
+    "- weak `cup-size`: Took the biggest cup.",
+    "",
+    "#### My reflection",
+    "",
+    redo("2026-03-01", "cup-size", "Right", {
+      redo: "- mastered `cup-size`: 2 of 2 fixed checks met",
+    }),
+  ].join("\n");
+  const record = (later, extra) =>
+    domainOf(
+      buildMap(
+        input({
+          items: [
+            item(
+              "sdb-tea-shop",
+              "sd-blocks",
+              "Tea Shop",
+              [
+                round("2026-03-01", 1, "Needs work", { points: copied }),
+                ...later,
+              ],
+              extra,
+            ),
+          ],
+        }),
+      ),
+      "system-design",
+    );
+  const results = ({ mistakes }) =>
+    mistakes[0].history.map(({ date, outcome }) => [date, outcome]);
+  const before = record([]);
+  assert.deepEqual(before.issues, []);
+  assert.deepEqual(results(before), [["2026-03-01", "wrong"]]);
+  assert.match(before.mistakes[0].missed[0].mistake.key.text, /Redo cup-size/);
+  const after = record([
+    redo("2026-03-04", "cup-size", "Right", {
+      redo: "- mastered `cup-size`: 2 of 2 fixed checks met",
+    }),
+  ]);
+  assert.deepEqual(after.issues, []);
+  assert.deepEqual(results(after), [
+    ["2026-03-01", "wrong"],
+    ["2026-03-04", "right"],
+  ]);
+  assert.deepEqual(reasons(record([], { redo_ids: ["a", "b"] })), [
+    "Its properties name 2 redos, but 1 could be read.",
+  ]);
+});
+
+test("the backslash before copied redo headings is not shown", () => {
+  const { text } = remembered({
+    reflection:
+      "I copied:\n\\### 2026-03-01 · Redo cup-size\n\n**Right** · 4 min · done",
+  });
+  assert.match(text, /^I copied:\n2026-03-01 · Redo cup-size/);
+});
+
+test("a point the server no longer lists has no state", () => {
+  const open_points = [{ id: "queue-order", state: "partly right" }];
+  const domain = noted([], { open_points });
+  assert.equal(named(domain, "Opening hours").state, null);
+  assert.deepEqual(named(domain, "Queue order").state, { redo: null });
+  assert.equal(
+    named(noted([], { open_points: undefined }), "Queue order").state,
+    null,
+  );
+  assert.deepEqual(reasons(noted([], { open_points: 7 })), [
+    "Its open points cannot be read.",
+  ]);
 });
 
 test("notes and redos that cannot be read are reported", () => {

@@ -49,7 +49,9 @@ function entry(heading, result, sections = {}) {
   ].join("\n");
 }
 
+/** A review item. `rounds` are its rounds and redos in time order. */
 function item(id, domain, title, rounds, extra = {}) {
+  const redos = rounds.filter((text) => /^### .* · Redo /.test(text)).length;
   return {
     path: `Learning/Practice/Review/Items/${id}.md`,
     name: id,
@@ -57,8 +59,8 @@ function item(id, domain, title, rounds, extra = {}) {
       id,
       domain,
       title,
-      review_count: rounds.filter((text) => !/^### .* · Redo /.test(text))
-        .length,
+      review_count: rounds.length - redos,
+      ...(redos && { redo_ids: Array.from({ length: redos }, String) }),
       ...extra,
     },
     text: [`# ${title}`, "", "## Attempts", "", ...rounds].join("\n"),
@@ -96,7 +98,23 @@ const notedShop = (later = [], extra = {}) =>
       }),
       ...later,
     ],
-    { status: "active", next_review: "2099-01-01", ...extra },
+    {
+      status: "active",
+      next_review: "2099-01-01",
+      open_points: [
+        ...(later.includes(RIGHT_REDO)
+          ? []
+          : [
+              {
+                id: "opening-hours",
+                state: "wrong",
+                due: later.includes(WRONG_REDO) ? "2026-03-08" : "2026-03-05",
+              },
+            ]),
+        { id: "queue-order", state: "partly right" },
+      ],
+      ...extra,
+    },
   );
 const WRONG_REDO = redo("2026-03-05", "opening-hours", "Wrong", {
   redo: "- weak `opening-hours`: 0 of 2 fixed checks met",
