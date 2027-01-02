@@ -1,6 +1,6 @@
 # Home and module dashboards
 
-`Home.md` is the compact overview and entry point. Its 13 cards open dedicated module dashboards. Feeds is omitted from Home; its pipelines and history are unchanged.
+`Home.md` is the compact overview and entry point. Its 14 cards open dedicated module dashboards. Feeds is omitted from Home; its pipelines and history are unchanged.
 
 All dashboards use `ui/view.js` and `ui/view.css` for one visual language: Home navigation, the same module icon, a single title, accent color, typography, 12px card corners, metric cards, and keyboard focus styles. Wrappers use `cssclasses: [dashboard, module-dashboard]` to hide Obsidian's duplicate filename title. Styles are scoped to dashboard pages.
 
@@ -17,6 +17,7 @@ All dashboards use `ui/view.js` and `ui/view.css` for one visual language: Home 
 | Algorithm       | Long category and atom tables; redundant links        | Searchable, paged patterns, atoms and logs; compact weekly activity                                         |
 | System Design   | Separate queue and inconsistent pattern views         | Roadmap-ordered sessions with progress/canvas links; shared library controls                                |
 | Frontend        | Separate visual conventions                           | Same practice summary, library and log browsing as other practice domains                                   |
+| Knowledge Map   | Results per point were only in single records         | Missed points by topic with a timeline, past mistakes and what to remember from each                        |
 | Zettelkasten    | Unbounded cards; unclear link counts                  | Status/topic/search filters, pagination, update ordering, explicit reference counts and candidate actions   |
 | Articles        | Unlimited title list and source dropdown only         | Totals, source/search filters, update dates and pagination                                                  |
 | Essays          | Bare index without consistent navigation              | Shared summary and searchable writing library                                                               |
@@ -28,8 +29,11 @@ All dashboards use `ui/view.js` and `ui/view.css` for one visual language: Home 
 - `home/`: compact cards and summary calculations.
 - `ui/`: shell, SVG icons, metrics, charts, safe internal links, filters and pagination. Collection filters run before the 20-row page is selected. Changing a filter resets pagination; Reset clears all filters.
 - `practice/`: shared Algorithm, System Design and Frontend dashboards; domain directories forward to it.
+- `knowledge-map/`: `model.js` reads practice records into one shape with one adapter per kind of practice; Home and the page share it. `view.js` only shows that shape. File text and the place on the page are kept for the session.
 - Other module directories: module-specific data and presentation.
 - `../journal/`: journal parsing, entry launch and calendar refresh.
+
+Practice outcomes use the `--outcome-*` colors in `ui/view.css`, always with a symbol or a word.
 
 The shared shell is presentation only. Copy actions explicitly copy an agent command; they do not launch workflows. Review browsing never records attempts or changes scheduling. Task editing retains stale-write guards and undo. Zettelkasten candidate actions verify the current status before writing.
 
@@ -44,7 +48,7 @@ Dataview custom views execute in an isolated scope. Import Obsidian APIs in the 
 ## Validation
 
 ```sh
-node --test scripts/dashboard/tasks/view.test.cjs scripts/dashboard/ui/view.test.cjs scripts/dashboard/home/view.test.cjs scripts/dashboard/practice-review/view.test.cjs scripts/journal/view.test.cjs scripts/test_home_task_drag.cjs
+node --test scripts/dashboard/tasks/view.test.cjs scripts/dashboard/ui/view.test.cjs scripts/dashboard/home/view.test.cjs scripts/dashboard/practice-review/view.test.cjs scripts/dashboard/knowledge-map/*.test.cjs scripts/journal/view.test.cjs scripts/test_home_task_drag.cjs
 npx prettier --check scripts/dashboard
 ```
 

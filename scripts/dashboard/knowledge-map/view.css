@@ -1,0 +1,484 @@
+/* Knowledge Map. Outcome colors come from ../ui/view.css. */
+.mdash .km {
+  --km-line: var(--background-modifier-border);
+  --km-tint: color-mix(in srgb, var(--text-normal) 4%, transparent);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.km-wrong {
+  --km-color: var(--outcome-wrong);
+}
+.km-partial {
+  --km-color: var(--outcome-partial);
+}
+.km-hints {
+  --km-color: var(--outcome-hints);
+}
+.km-right {
+  --km-color: var(--outcome-right);
+}
+/* Obsidian styles every button as a control; here they are cards, rows and links. */
+.mdash .km button {
+  display: block;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.mdash .km h1:focus {
+  outline: none;
+}
+.mdash .km .km-muted,
+.mdash .km .km-muted a {
+  color: var(--text-muted);
+}
+.mdash .km .km-muted {
+  font-size: 13px;
+}
+.mdash .km .km-missing {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Symbols and labels */
+.km-symbol {
+  display: inline-flex;
+  flex: none;
+  color: var(--km-color);
+}
+.km-symbol svg {
+  width: 14px;
+  height: 14px;
+}
+.km-title {
+  display: inline-flex;
+  gap: 8px;
+}
+.km-title .km-symbol {
+  align-items: center;
+  height: 1.5em;
+}
+.km-pill {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--km-color) 13%, transparent);
+  color: var(--km-color);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.km-again {
+  color: var(--km-color);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.km-word {
+  color: var(--km-color);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* View and practice switches */
+.km-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+  margin-bottom: 22px;
+}
+.km-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--km-tint);
+}
+.mdash .km .km-tabs button {
+  padding: 6px 18px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.mdash .km .km-tabs [aria-pressed="true"] {
+  background: var(--background-primary);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 13%);
+  color: var(--text-normal);
+  font-weight: 600;
+}
+.theme-dark .mdash .km .km-tabs [aria-pressed="true"] {
+  background: var(--background-modifier-border);
+}
+.km-domains,
+.km-subtabs {
+  display: flex;
+  gap: 18px;
+}
+.km-domains {
+  margin-left: auto;
+}
+.km-subtabs {
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--km-line);
+}
+.mdash .km :is(.km-domains, .km-subtabs) button {
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--text-muted);
+}
+.mdash .km .km-subtabs button {
+  margin-bottom: -1px;
+  padding: 6px 0;
+}
+.mdash .km :is(.km-domains, .km-subtabs) [aria-pressed="true"] {
+  border-color: currentColor;
+  color: var(--text-normal);
+  font-weight: 600;
+}
+
+/* Map */
+.km-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.mdash .km .km-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 16px 18px;
+  border: 1px solid var(--km-line);
+  border-radius: 12px;
+}
+.km-card-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.km-card-head b {
+  flex: 1;
+  font-size: 15.5px;
+  font-weight: 650;
+}
+.km-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 0;
+}
+.km-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.km-row .km-muted,
+.km-line .km-muted {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.km-card-foot {
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.mdash .km h2 {
+  margin: 32px 0 10px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.km-clean {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+}
+.mdash .km .km-clean button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--km-line);
+  border-radius: 0;
+}
+.km-clean b {
+  flex: 1;
+  font-weight: 500;
+}
+.mdash .km .km-notes {
+  margin: 20px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+/* Mistakes */
+.km-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.mdash .km .km-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border: 1px solid var(--km-line);
+  border-radius: 999px;
+  font-size: 13px;
+}
+.mdash .km .km-filters [aria-pressed="false"] {
+  opacity: 0.45;
+}
+.km-filters b {
+  font-weight: 650;
+}
+.km-group {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 0 24px;
+  padding: 16px 0;
+}
+.km-group + .km-group {
+  border-top: 1px solid var(--km-line);
+}
+.mdash .km .km-group h2 {
+  margin: 8px 0 0;
+}
+.km-group h2 small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.mdash .km .km-entry {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+.mdash .km .km-entry + .km-entry {
+  margin-top: 6px;
+}
+.km-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.km-line b {
+  font-weight: 600;
+}
+.mdash .km .km-entry .km-line .km-muted {
+  margin-left: auto;
+  font-size: 12.5px;
+}
+.km-key {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 4px;
+  color: color-mix(in srgb, var(--text-normal) 78%, transparent);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Topic */
+.mdash .km .km-back {
+  margin-bottom: 16px;
+  color: var(--text-muted);
+}
+.mdash .km h1 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: normal;
+}
+.km-under {
+  margin-bottom: 18px;
+}
+.km-under .km-muted {
+  white-space: normal;
+}
+.mdash .km .km-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mdash .km .km-timeline li {
+  position: relative;
+  margin: 0;
+  padding: 0 0 22px 30px;
+}
+.mdash .km .km-timeline li:last-child {
+  padding-bottom: 0;
+}
+.km-timeline li::before {
+  position: absolute;
+  top: 7px;
+  left: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(
+    in srgb,
+    var(--text-normal) 45%,
+    var(--background-primary)
+  );
+  content: "";
+}
+.km-timeline li:not(:last-child)::after {
+  position: absolute;
+  top: 18px;
+  bottom: -3px;
+  left: 7px;
+  width: 1px;
+  background: color-mix(in srgb, var(--text-normal) 18%, transparent);
+  content: "";
+}
+.km-day b {
+  margin-right: 8px;
+  font-weight: 600;
+}
+.mdash .km .km-timeline .km-entry {
+  width: calc(100% + 10px);
+  margin: 4px 0 0 -10px;
+  padding: 6px 10px;
+}
+.km-timeline .km-symbol svg {
+  width: 13px;
+  height: 13px;
+}
+/* Wrapped labels line up with the name, not with its symbol. */
+.km-timeline .km-line {
+  padding-left: 21px;
+}
+.km-timeline .km-title {
+  margin-left: -21px;
+}
+.km-timeline .km-key {
+  margin: 2px 0 0 21px;
+}
+.mdash .km .km-points .km-entry {
+  margin: 0;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--km-line);
+  border-radius: 0;
+}
+
+/* One mistake */
+.mdash .km .km-scene {
+  max-width: 640px;
+  margin: 0 0 20px;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.km-note {
+  max-width: 640px;
+  margin-bottom: 22px;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--km-color);
+}
+.mdash .km .km-note h2 {
+  margin: 0 0 4px;
+  color: var(--km-color);
+  font-size: 13px;
+}
+.mdash .km .km-note p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.mdash .km .km-note .km-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+.km-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 640px;
+  font-size: 13px;
+}
+.mdash .km .km-foot,
+.mdash .km .km-foot a {
+  color: var(--text-muted);
+}
+.km-pager {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mdash .km .km-pager button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--km-tint);
+  color: var(--text-normal);
+  text-align: center;
+}
+.mdash .km .km-pager button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* Records that need attention */
+.km-issues {
+  margin-bottom: 20px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.km-issues summary {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .mdash .km :is(.km-card, .km-clean button, button.km-entry):hover {
+    background: var(--km-tint);
+  }
+  .mdash .km .km-back:hover,
+  .mdash .km h2 button:hover small,
+  .mdash .km :is(.km-domains, .km-subtabs) button:hover {
+    color: var(--text-normal);
+  }
+}
+@container (max-width: 560px) {
+  .km-domains {
+    margin-left: 0;
+  }
+  .km-cards,
+  .km-clean,
+  .km-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .km-group {
+    row-gap: 6px;
+  }
+  .mdash .km .km-group .km-entry {
+    padding-right: 0;
+    padding-left: 0;
+  }
+}

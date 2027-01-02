@@ -168,7 +168,7 @@ async function renderHome(dv, app, Notice) {
   }
   const today = dayKey(new Date());
   const query = (scope) => Array.from(dv.pages('"' + scope + '"'));
-  function link(parent, path, label, cls = "") {
+  function link(parent, path, label, cls = "", beforeOpen = () => {}) {
     const a = parent.createEl("a", {
       text: label,
       cls,
@@ -185,6 +185,7 @@ async function renderHome(dv, app, Notice) {
         );
         return;
       }
+      beforeOpen();
       void app.workspace.openLinkText(path, "", false);
     });
     return a;
@@ -193,7 +194,7 @@ async function renderHome(dv, app, Notice) {
     root.createEl("h2", { text: title });
     return root.createEl("div", { cls: "home-grid" });
   }
-  function card(parent, id, title, icon, path) {
+  function card(parent, id, title, icon, path, beforeOpen) {
     const el = parent.createEl("article", { cls: "home-card" });
     const header = el.createEl("div", { cls: "home-card-head" }),
       name = header.createEl("div", { cls: "home-card-name" });
@@ -203,7 +204,7 @@ async function renderHome(dv, app, Notice) {
     });
     glyph.innerHTML = ICONS[icon];
     name.createEl("h3", { text: title });
-    link(header, path, "Dashboard ↗", "home-dashboard-link");
+    link(header, path, "Dashboard ↗", "home-dashboard-link", beforeOpen);
     const body = el.createEl("div", { cls: "home-card-body" }),
       footer = el.createEl("div", { cls: "home-card-footer" });
     const active = dv.page(`system/modules/${id}/module`)?.enabled === true;
@@ -227,6 +228,57 @@ async function renderHome(dv, app, Notice) {
     const b = parent.createEl("button", { text });
     b.addEventListener("click", action);
     return b;
+  }
+  // The records are read after the card is shown, so they never hold up Home.
+  async function renderKnowledgeCard(parent) {
+    const page = "Learning/Practice/Knowledge Map.md";
+    const shared = {};
+    const openAt = (view) => () => {
+      if (shared.knowledge) shared.knowledge.memory.place = { view };
+    };
+    const c = card(
+      parent,
+      "knowledge-map",
+      "Knowledge Map",
+      "map",
+      page,
+      openAt("map"),
+    );
+    if (!c.active) return;
+    const footer = link(
+      c.footer,
+      page,
+      "Mistakes and map →",
+      "",
+      openAt("mistakes"),
+    );
+    await dv.view("scripts/dashboard/knowledge-map/model", shared);
+    const labels = {
+      wrong: "Wrong",
+      partial: "Partly right",
+      hints: "With hints",
+    };
+    shared.knowledge
+      .load(app, (id) => dv.page(`system/modules/${id}/module`))
+      .then(({ domains, issues, totals }) => {
+        if (!domains.length)
+          c.body.createEl("small", { text: "No practice domain is turned on" });
+        for (const [outcome, label] of Object.entries(labels))
+          if (domains.some((domain) => domain.outcomes.includes(outcome)))
+            metric(c.body, totals[outcome], label);
+        if (totals.again)
+          footer.textContent = `${totals.again} coming up again →`;
+        const problems = [issues, ...domains.map((d) => d.issues)].flat();
+        if (problems.length)
+          c.footer.createEl("small", {
+            text: `${shared.knowledge.count(problems.length, "problem")} in the records`,
+          });
+      })
+      .catch((error) =>
+        c.body.createEl("small", {
+          text: `The records could not be read: ${error.message}`,
+        }),
+      );
   }
   const daily = group("Daily");
   const review = card(
@@ -465,6 +517,7 @@ async function renderHome(dv, app, Notice) {
       "Practice library →",
     );
   }
+  await renderKnowledgeCard(learning);
   const knowledge = group("Knowledge & work");
   const zk = card(
     knowledge,

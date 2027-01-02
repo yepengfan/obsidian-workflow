@@ -1,12 +1,16 @@
 ---
 tags: template
 for: Home
-updated: 2026-12-27
+updated: 2027-01-02
 ---
 
 %% Reference template for Home.md. Not used to create new notes — edit the live file directly. Update this file whenever the dashboard structure changes, and bump the `updated:` frontmatter date. Append a new dated `> [!note]` entry to Design Decisions when making structural changes. %%
 
 ## Design Decisions
+
+> [!note] 2027-01-02 - Knowledge Map card
+> - Add Knowledge Map to the Learning group with three totals: Wrong, Partly right and With hints. Each missed point or problem counts once, by its worst result.
+> - The footer shows how many are coming up again and opens the Mistakes tab; the header link opens the map. The records are read after Home is shown, so they do not hold it up.
 
 > [!note] 2026-12-27 - Work card removed
 > - The Work Dashboard is no longer used, so its page, view script and Home card were removed. Brownbag keeps its own card.
