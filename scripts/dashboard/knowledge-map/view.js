@@ -396,7 +396,7 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
           "span",
           ` · ${entry.right} ${entry.events.length ? "other " : ""}${entry.right === 1 ? "point" : "points"} right`,
         );
-      for (const { result, mistake, times } of entry.events) {
+      for (const { result, mistake, times, after } of entry.events) {
         const { subject } = mistake;
         const node = times
           ? button(
@@ -410,7 +410,10 @@ function renderPage({ app, ui, knowledge, map, now = new Date() }) {
         named(line, result.outcome, subject.name);
         const label = times
           ? OUTCOME_LABELS[result.outcome] + (times > 1 ? "" : " · first time")
-          : `now ${domain().words.always}`;
+          : // A problem solved alone with a mistake was solved alone before.
+            after.alone
+            ? "now without a mistake"
+            : `now ${domain().words.always}`;
         el(line, "span", label, `km-word km-${result.outcome}`);
         if (times > 1) pill(line, result.outcome, `${ordinal(times)} time`);
         if (subject.label) {

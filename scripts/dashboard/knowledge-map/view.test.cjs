@@ -629,3 +629,36 @@ test("the Mistakes tab opens where something is still due", async () => {
   ]);
   assert.ok(page.button("Offline copies"));
 });
+
+test("the timeline says solved alone only when it was not so before", async () => {
+  const solved = (n) =>
+    round(`2026-04-2${n}`, n, "Passed", {
+      criteria: "- Met `no_substantive_help`: No help",
+    });
+  const noted = lamps().text.slice(lamps().text.indexOf("### 2026-04-13"));
+  const failed = round("2026-04-12", 1, "Failed");
+  const last = async (...entries) => {
+    const page = await openRecorded({ domain: "algorithm", topic: "Ranges" }, [
+      item("lc-9013", "algorithm", "LC 9013 - Street Lamps", entries),
+    ]);
+    return texts(page, "km-word").at(-1);
+  };
+  assert.equal(await last(noted, solved(2)), "now without a mistake");
+  assert.equal(await last(failed, noted, solved(3)), "now without a mistake");
+  assert.equal(await last(failed, solved(2)), "now solved alone");
+  assert.equal(
+    await last(
+      noted,
+      round("2026-04-14", 2, "Passed", {
+        criteria: "- Recorded `no_substantive_help`: One hint",
+      }),
+      solved(3),
+    ),
+    "now solved alone",
+  );
+  const tramPage = await openRecorded(
+    { domain: "algorithm", topic: "Ranges" },
+    [tram([solved(2)])],
+  );
+  assert.equal(texts(tramPage, "km-word").at(-1), "now solved alone");
+});

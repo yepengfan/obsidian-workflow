@@ -998,7 +998,7 @@ function mistakesOf(points) {
 
 /**
  * What happened in a group, oldest first: every mistake, and the first right
- * answer after one. A group with entries of its own shows each of them, and
+ * answer after one, with that mistake as `after`. A group with entries of its own shows each of them, and
  * only counts the other right points; otherwise there is one entry per eventful
  * day.
  */
@@ -1026,16 +1026,16 @@ function timelineOf(group) {
   );
   for (const mistake of mistakes) {
     let times = 0;
-    let open = false;
+    let after = null;
     for (const result of mistake.history) {
       if (isMistake(result)) {
         times++;
-        open = true;
+        after = result;
         place(result).events.push({ result, mistake, times });
-      } else if (open) {
-        open = false;
+      } else if (after) {
         const at = place(result);
-        at.events.push({ result, mistake, times: 0 });
+        at.events.push({ result, mistake, times: 0, after });
+        after = null;
         if (group.entries) at.right--;
       }
     }
